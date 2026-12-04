@@ -272,6 +272,7 @@ const $ = s => document.querySelector(s);
 const stage = $("#stage"),cam = $("#cam"), ring = $("#ring"), label = $("#label"),
       card = $("#card"), tag = $("#tag"), thumbs = $("#thumbs"), countEl = $("#count"), beatEl = $("#beat"), playBtn = $("#play");
 const E_OUT = "cubic-bezier(.16,1,.3,1)", E_IO = "cubic-bezier(.77,0,.18,1)";
+const E_GROW = "cubic-bezier(.45,0,.2,1)", PERSP = 900;   // crecer de perfil a pantalla completa: arranca sin demorarse
 const done = a => a.finished.catch(()=>{});
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const pad = n => String(n).padStart(2, "0");
@@ -465,11 +466,17 @@ const PROFILE = 80;
 // así tiene su misma paleta de colores y se camufla con el resto.
 const PER_RING = 78;
 const tiles = [], faces = [], heroU = [], ringW = [0, 0, 0];
+const SPIN_STEP = .17;                 // cuánto gira el nudo (en vueltas, aprox.) de una publicación a la siguiente
 let seed = 7;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;   // azar fijo: el nudo queda igual en cada carga
 for (let i = 0; i < RINGS; i++) {
-  const fs = [];
-  FILES.forEach((F, fi) => { if (F.seg === i) fs.push(fi); });
+  // publicaciones del anillo, repartidas salteadas: de una a la siguiente el nudo gira más (siempre para el mismo lado)
+  const groups = [];
+  FILES.forEach((F, fi) => { if (F.seg === i) { const g = groups.find(g => g.k === F.post); g ? g.f.push(fi) : groups.push({ k: F.post, f: [fi] }); } });
+  const m = groups.length, stride = Math.max(1, Math.round(m * SPIN_STEP)), order = new Array(m);
+  let at = -stride;
+  groups.forEach(g => { at = (at + stride) % m; while (order[at]) at = (at + 1) % m; order[at] = g; });
+  const fs = order.flatMap(g => g.f);
   // intercalar: los fantasmas se reparten parejo entre los archivos reales (un carrusel queda junto)
   const M = Math.max(PER_RING, fs.length), slots = [];
   fs.forEach((fi, j) => {
@@ -536,6 +543,7 @@ function layout() {
   applyRot();
 }
 let current = -1;          // publicación que se está acercando / mostrando
+const HERO_POP = 0;
 const SC0 = (1 / BIG).toFixed(4), TAU = Math.PI * 2, DEG = 180 / Math.PI;
 function applyRot() {
   for (let n = 0; n < tiles.length; n++) {
@@ -547,7 +555,8 @@ function applyRot() {
     if (T.hero) {
       const du = Math.abs(((turn % 1) + 1.5) % 1 - .5);
       // 0 = de perfil, 1 = de frente. Sólo sale el anillo de la actividad en curso (ringW), si no saldrían tres a la vez
-      const near = du > T.w * 4 || !ringW[T.i] ? 0 : ringW[T.i] * Math.exp(-((du / T.w) ** 2));
+      // HERO_POP = 0: la elegida se queda de perfil en el nudo y crece desde ahí directo a pantalla completa
+      const near = HERO_POP * (du > T.w * 4 || !ringW[T.i] ? 0 : ringW[T.i] * Math.exp(-((du / T.w) ** 2)));
       const z = Math.round(near * 10);
       if (z !== T.z) { T.t.style.zIndex = z; T.z = z; }            // sólo se toca si cambia (re-apilar es caro)
       tr = `translate3d(${P[0].toFixed(1)}px,${P[1].toFixed(1)}px,${(P[2] + near * r * .7).toFixed(1)}px) rotateZ(${(phi * (1 - near)).toFixed(2)}deg) rotateY(${(PROFILE * (1 - near)).toFixed(2)}deg) scale(${((1 + 1.4 * near) / BIG).toFixed(4)})`;
@@ -690,19 +699,29 @@ async function switchPost(layer, k) {
 const videoMs = F => F.cut ? Math.min(F.cut, F.dur || F.cut) * 1000
   : Math.min(20000, Math.max(4 * BEAT, Math.ceil((F.dur || 6) * 1000 / BEAT) * BEAT));
 function frontRect(k) {
-  const b = faces[k].getBoundingClientRect();
-  const x = b.left + b.width / 2, y = b.top + b.height / 2;
-  return { x, y, w: b.width, h: b.height, px: x / innerWidth * 100, py: y / innerHeight * 100 };
+  const f = faces[k], b = f.getBoundingClientRect();
+  // eje largo de la publicación en pantalla (punto medio de arriba y de abajo), para crecer desde su pose de perfil
+  const mk = top => { const d = document.createElement("i");
+    d.style.cssText = `position:absolute;left:50%;${top ? "top" : "bottom"}:0;width:0;height:0`; f.appendChild(d);
+    const r = d.getBoundingClientRect(); d.remove(); return [r.left, r.top]; };
+  const T = mk(true), B = mk(false), vx = B[0] - T[0], vy = B[1] - T[1];
+  let ang = Math.atan2(-vx, vy) * DEG;
+  if (ang > 90) ang -= 180; else if (ang < -90) ang += 180;
+  const x = (T[0] + B[0]) / 2, y = (T[1] + B[1]) / 2;
+  return { x, y, w: b.width, h: b.height, len: Math.hypot(vx, vy), ang, px: x / innerWidth * 100, py: y / innerHeight * 100 };
 }
 // Dónde y de qué tamaño queda la publicación a pantalla completa, y cómo encajarla en su lugar del nudo
 function growGeom(k, p) {
   const it = FILES[ITEMS[k].files[0]], a = (it.w && it.h) ? it.w / it.h : .8;
   const aw = innerWidth * .92, ah = innerHeight * .92;
   const dh = Math.min(ah, aw / a), dw = dh * a;
-  const s = Math.max(p.w / dw, p.h / dh);
+  const s = p.len ? p.len / dh : Math.max(p.w / dw, p.h / dh);
   const top = (innerHeight - dh) / 2, left = (innerWidth - dw) / 2;
+  const tr = (dx, dy, an, ry, sc) => `translate(${dx}px, ${dy}px) rotate(${an}deg) perspective(${PERSP}px) rotateY(${ry}deg) scale(${sc})`;
   return {
-    from: `translate(${p.x - innerWidth / 2}px, ${p.y - innerHeight / 2}px) scale(${s})`,
+    // misma lista de funciones en las dos puntas: gira de perfil a frente y crece en un solo movimiento
+    from: p.len ? tr(p.x - innerWidth / 2, p.y - innerHeight / 2, p.ang, PROFILE, s) : `translate(${p.x - innerWidth / 2}px, ${p.y - innerHeight / 2}px) scale(${s})`,
+    to: p.len ? tr(0, 0, 0, 0, 1) : "none",
     top, left, dw, dh, s,
   };
 }
@@ -715,9 +734,9 @@ function growTimeline(L, D, g, reverse) {
   const o = { duration: D, fill: "both", direction: reverse ? "reverse" : "normal" };
   const anims = [];
   anims.push(post.animate([
-    { transform: g.from, opacity: 0 },
-    { transform: g.from, opacity: 1, offset: .1, easing: E_IO },
-    { transform: "none", opacity: 1 }], o));
+    { transform: g.from, opacity: 0, easing: "linear" },
+    { transform: g.from, opacity: 1, offset: .03, easing: E_GROW },
+    { transform: g.to || "none", opacity: 1 }], o));
   if (sty) anims.push(sty.animate([{ opacity: 1 }, { opacity: 1, offset: .3 }, { opacity: 0, offset: .85 }, { opacity: 0 }], o));
   anims.push(bd.animate([{ opacity: 0 }, { opacity: 0, offset: .25 }, { opacity: 1 }], o));
   return Promise.all(anims.map(done));
@@ -986,18 +1005,18 @@ async function run() {
   cam.animate([{ transform: "scale(.4)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 1600, easing: E_OUT });
   await tween(pos, 0, BEAT * 6 / SP.spin, t => 1 - Math.pow(1 - t, 3), a => { pos = a; applyRot(); });
 
-  // Una vuelta por ACTIVIDAD: título, giro hasta su primera publicación, crece a pantalla completa UNA vez,
-  // corren todas sus publicaciones una atrás de la otra (sin volver al nudo) y al final vuelve a su lugar.
-  for (let n = 0; ; ) {
+  // Una vuelta por PUBLICACIÓN: giro hasta ella, sale de su lugar de perfil, crece a pantalla completa,
+  // se muestra y vuelve a su lugar en el nudo. El título de la actividad sólo aparece al empezar cada actividad.
+  for (let n = 0; ; n++) {
     await waitPlaying();
     const k = nextTarget(), P = ITEMS[k], it = FILES[P.files[0]];
-    const ks = [];                                   // las publicaciones de esta actividad, desde k
-    for (let q = k; q < N && ITEMS[q].sec === P.sec; q++) ks.push(q);
+    const newSec = last < 0 || ITEMS[last].sec !== P.sec;
     await load(P.files[0]);
-    const tIn = BEAT * 1.8 / SP.trans, tOut = BEAT * 1.6 / SP.trans;
+    const beats = RHYTHM[n % RHYTHM.length];
+    const tIn = BEAT * 1.15 / SP.trans, tOut = BEAT * 1.6 / SP.trans;   // la ampliación, más rápida que la vuelta
 
     // 0. Al pasar a otra actividad (p. ej. de Formación a Teatro Maratónico) vuelven las placas del logo y del 2026
-    if (last >= 0 && ITEMS[last].sec !== P.sec) {
+    if (last >= 0 && newSec) {
       label.style.opacity = 0;
       await done(cam.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, easing: E_IO, fill: "forwards" }));
       await intro();
@@ -1007,14 +1026,15 @@ async function run() {
     played.add(k); history.push(k);
     if (history.length > 200) history.shift();
 
-    // 1. El título de la actividad (sólo acá, al empezarla) y el giro hasta su primera publicación
+    // 1. El título de la actividad (sólo al empezarla) y el giro hasta la publicación
     countEl.innerHTML = `<b>—</b> / ${N}`;
-    showLabel(k);
-    await spinTo(k, 4, false);
+    if (newSec) showLabel(k);
+    await spinTo(k, newSec ? 4 : beats >= 6 ? 3 : 2, false);
+    last = k;
     countEl.innerHTML = `<b>${pad(k + 1)}</b> / ${N}`;
-    await sleep(BEAT / SP.spin);
+    await sleep((newSec ? BEAT : BEAT * .5) / SP.spin);
 
-    // 2. La primera publicación sale de su lugar en el nudo y crece hasta ocupar la pantalla (una sola vez)
+    // 2. La publicación sale de su lugar en el nudo y crece hasta ocupar la pantalla
     label.style.opacity = 0;
     $("#sway").style.animationPlayState = "paused";
     const p = frontRect(k), g0 = growGeom(k, p);
@@ -1032,34 +1052,25 @@ async function run() {
     faces[k].style.visibility = "";
     showTag(k);
 
-    // 3. Todas las publicaciones de la actividad, una atrás de la otra, sin minimizarse
-    //    (▶ / → pasa a la siguiente publicación; ◀ o un clic en la barra cortan la actividad y van a esa)
-    let kEnd = k;
-    for (let j = 0; j < ks.length; j++, n++) {
-      const kk = ks[j], PP = ITEMS[kk], F0 = FILES[PP.files[0]];
-      if (j > 0) { await load(PP.files[0]); await switchPost(layer, kk); }
-      last = kEnd = kk;
-      countEl.innerHTML = `<b>${pad(kk + 1)}</b> / ${N}`;
-      // Videos completos (entre 4 pulsos y 20 s) o hasta su corte; imágenes con el patrón rítmico o los segundos del documento
-      const beats = RHYTHM[n % RHYTHM.length];
-      const holdImg = (a0, a1, b) => PP.s ? hold(PP.s * 1000, kk, false, a0, a1) : hold(b, kk, true, a0, a1);
-      const nf = PP.files.length, part = 1 / nf, m0 = layer.parts.main;
-      if (F0.cut) m0.ontimeupdate = e => { if (e.target.currentTime >= F0.cut) e.target.pause(); };
-      const vMs = F0.cut ? Math.max(1000, (F0.cut - m0.currentTime) * 1000) : videoMs(F0);
-      let skipped = await (F0.v ? hold(vMs, kk, false, 0, part) : holdImg(0, part, beats));
-      for (let q = 1; q < nf && !skipped; q++) {
-        const F = FILES[PP.files[q]];
-        await showExtra(layer, F);
-        skipped = await (F.v ? hold(videoMs(F), kk, false, q * part, (q + 1) * part) : holdImg(q * part, (q + 1) * part, 4));
-      }
-      seen.add(kk);
-      if (seen.size === N) seen.clear();
-      [...thumbs.children].forEach((t, q) => t.classList.toggle("done", seen.has(q)));
-      if (forced !== null) break;
+    // 3. Mostrar: la portada y, si es un carrusel, el resto de sus archivos (→ salta a la próxima publicación)
+    //    Videos completos (entre 4 pulsos y 20 s) o hasta su corte; imágenes con el patrón rítmico o los segundos del documento
+    const kEnd = k;
+    const holdImg = (a0, a1, b) => P.s ? hold(P.s * 1000, k, false, a0, a1) : hold(b, k, true, a0, a1);
+    const nf = P.files.length, part = 1 / nf, m0 = layer.parts.main;
+    if (it.cut) m0.ontimeupdate = e => { if (e.target.currentTime >= it.cut) e.target.pause(); };
+    const vMs = it.cut ? Math.max(1000, (it.cut - m0.currentTime) * 1000) : videoMs(it);
+    let skipped = await (it.v ? hold(vMs, k, false, 0, part) : holdImg(0, part, beats));
+    for (let q = 1; q < nf && !skipped; q++) {
+      const F = FILES[P.files[q]];
+      await showExtra(layer, F);
+      skipped = await (F.v ? hold(videoMs(F), k, false, q * part, (q + 1) * part) : holdImg(q * part, (q + 1) * part, 4));
     }
+    seen.add(k);
+    if (seen.size === N) seen.clear();
+    [...thumbs.children].forEach((t, q) => t.classList.toggle("done", seen.has(q)));
     await backToCover(layer);
 
-    // 4. Al terminar la actividad, la última publicación vuelve a su lugar en el nudo (el nudo ya giró hasta ella)
+    // 4. La publicación vuelve a su lugar en el nudo
     for (let i = 0; i < RINGS; i++) ringW[i] = i === ITEMS[kEnd].seg ? 1 : 0;
     pos += ((heroU[kEnd] - pos) % 1 + 1) % 1; applyRot();
     faces.forEach(f => f.classList.remove("front")); faces[kEnd].classList.add("front");
