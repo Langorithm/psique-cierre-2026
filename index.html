@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nudo borromeo</title>
+<link rel="icon" href="brand/favicon.png">
 <!-- Tipografía del logo: Charis SIL (versión libre de Bitstream Charter, la letra de "Psique") -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -208,7 +209,7 @@ const SEGMENTS = [
 const FILES = [], ITEMS = [];
 SEGMENTS.forEach((s, si) => {
   s.secs.forEach(sec => POSTS.filter(p => p.sec === sec).forEach(p => {
-    const files = p.files.map(f => FILES.push({ f: f.f, v: f.v, src: "media/" + f.f, seg: si, post: ITEMS.length }) - 1);
+    const files = p.files.map(f => FILES.push({ f: f.f, v: f.v, dur: f.d, src: "media/" + f.f, ps: f.p && "media/" + f.p, seg: si, post: ITEMS.length }) - 1);
     ITEMS.push({ seg: si, sec: SEC_NAME[sec] || sec, code: p.code, files });
   }));
   const n = ITEMS.filter(it => it.seg === si).length;
@@ -346,7 +347,7 @@ function styledFull(k) {
 function load(k) {
   const it = FILES[k];
   if (!cache[k]) cache[k] = new Promise(res => {
-    if (it.v) {
+    if (it.v && !it.ps) {                          // sin cuadro pre-generado: se saca del video
       const v = document.createElement("video");
       v.muted = true; v.preload = "auto"; v.playsInline = true;
       v.onloadeddata = () => { it.w = v.videoWidth; it.h = v.videoHeight; it.dur = v.duration; v.currentTime = Math.min(1, v.duration / 3); };
@@ -361,6 +362,17 @@ function load(k) {
       v.onerror = () => res();
       setTimeout(res, 20000);                      // si un video no responde, no frena el arranque
       v.src = it.src;
+    } else if (it.v) {                             // cuadro pre-generado (media/posters/): no hace falta bajar el video
+      const img = new Image();
+      img.onload = () => {
+        it.w = img.naturalWidth; it.h = img.naturalHeight; it.poster = it.ps;
+        it.full = img;
+        it.tc = makeThumb(img, it.w, it.h);
+        it.thumb = (it.tc && toURL(it.tc)) || it.ps;
+        res();
+      };
+      img.onerror = () => res();
+      img.src = it.ps;
     } else {
       const img = new Image();
       img.onload = () => {
