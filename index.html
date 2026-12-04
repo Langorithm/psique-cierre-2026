@@ -658,6 +658,35 @@ async function backToCover(layer) {
   await done(e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, easing: "ease-in", fill: "forwards" }));
   stopVideo(e); e.remove();
 }
+// Dentro de una actividad: pasar a la próxima publicación sin volver al nudo.
+// La anterior se desvanece, el marco toma la forma de la nueva y la nueva aparece (fundido).
+async function switchPost(layer, k) {
+  const fi = ITEMS[k].files[0], it = FILES[fi], { post, bd } = layer.parts;
+  const olds = [...post.querySelectorAll(".main")];
+  olds.forEach(e => { if (e.tagName === "VIDEO") e.pause(); });
+  await Promise.all(olds.map(e => done(e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, easing: "ease-in", fill: "forwards" }))));
+  olds.forEach(e => { stopVideo(e); e.remove(); });
+  // el fondo desenfocado y la versión "de perfil" (para cuando vuelva al nudo) pasan a ser los de la nueva
+  bd.querySelector(".bg").style.backgroundImage = `url("${it.thumb || it.poster}")`;
+  if (layer.parts.sty && STYLE !== "rojo") { const u = styledFull(fi); if (u) layer.parts.sty.style.backgroundImage = `url("${u}")`; }
+  const g = growGeom(k, { x: innerWidth / 2, y: innerHeight / 2, w: 1, h: 1 });
+  const from = { left: post.style.left, top: post.style.top, width: post.style.width, height: post.style.height };
+  const to = { left: g.left + "px", top: g.top + "px", width: g.dw + "px", height: g.dh + "px" };
+  await done(post.animate([from, to], { duration: 520, easing: E_IO }));
+  Object.assign(post.style, to);
+  let main;
+  if (it.v) {
+    main = document.createElement("video");
+    Object.assign(main, { src: it.src, muted: true, defaultMuted: true, volume: 0, playsInline: true, autoplay: true, poster: it.poster || "" });
+  } else {
+    main = document.createElement("div");
+    main.style.backgroundImage = `url("${it.src}")`;
+  }
+  main.className = "main";
+  post.insertBefore(main, layer.parts.sty || null);
+  layer.parts.main = main; curEl = main;
+  await done(main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: "ease-out" }));
+}
 const videoMs = F => F.cut ? Math.min(F.cut, F.dur || F.cut) * 1000
   : Math.min(20000, Math.max(4 * BEAT, Math.ceil((F.dur || 6) * 1000 / BEAT) * BEAT));
 function frontRect(k) {
@@ -957,17 +986,15 @@ async function run() {
   cam.animate([{ transform: "scale(.4)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 1600, easing: E_OUT });
   await tween(pos, 0, BEAT * 6 / SP.spin, t => 1 - Math.pow(1 - t, 3), a => { pos = a; applyRot(); });
 
-  for (let n = 0; ; n++) {
+  // Una vuelta por ACTIVIDAD: título, giro hasta su primera publicación, crece a pantalla completa UNA vez,
+  // corren todas sus publicaciones una atrás de la otra (sin volver al nudo) y al final vuelve a su lugar.
+  for (let n = 0; ; ) {
     await waitPlaying();
     const k = nextTarget(), P = ITEMS[k], it = FILES[P.files[0]];
+    const ks = [];                                   // las publicaciones de esta actividad, desde k
+    for (let q = k; q < N && ITEMS[q].sec === P.sec; q++) ks.push(q);
     await load(P.files[0]);
-    const beats = RHYTHM[n % RHYTHM.length];
-    // Los videos se muestran completos (entre 4 pulsos y 20 s); las imágenes siguen el patrón rítmico
-    // (si el documento fija segundos por placa, se respetan tal cual)
-    const holdMs = it.v ? videoMs(it) : P.s ? P.s * 1000 : beats * BEAT * SP.hold;
-    const holdImg = (a0, a1, b) => P.s ? hold(P.s * 1000, k, false, a0, a1) : hold(b, k, true, a0, a1);
-    const tIn = (beats <= 5 ? BEAT * 1.4 : BEAT * 1.8) / SP.trans;
-    const tOut = (beats <= 5 ? BEAT * 1.2 : BEAT * 1.6) / SP.trans;
+    const tIn = BEAT * 1.8 / SP.trans, tOut = BEAT * 1.6 / SP.trans;
 
     // 0. Al pasar a otra actividad (p. ej. de Formación a Teatro Maratónico) vuelven las placas del logo y del 2026
     if (last >= 0 && ITEMS[last].sec !== P.sec) {
@@ -980,57 +1007,73 @@ async function run() {
     played.add(k); history.push(k);
     if (history.length > 200) history.shift();
 
-    // 2. Girar el nudo hasta que la publicación llegue a su punto exterior (sale de perfil, gira de frente)
+    // 1. El título de la actividad (sólo acá, al empezarla) y el giro hasta su primera publicación
     countEl.innerHTML = `<b>—</b> / ${N}`;
     showLabel(k);
-    await spinTo(k, beats >= 6 ? 4 : beats >= 4 ? 3 : 2, false);
-    last = k;
+    await spinTo(k, 4, false);
     countEl.innerHTML = `<b>${pad(k + 1)}</b> / ${N}`;
-    await sleep((beats >= 6 ? BEAT : BEAT * .5) / SP.spin);
+    await sleep(BEAT / SP.spin);
 
-    // 3. La publicación sale de su lugar en el nudo y crece hasta ocupar la pantalla
+    // 2. La primera publicación sale de su lugar en el nudo y crece hasta ocupar la pantalla (una sola vez)
     label.style.opacity = 0;
     $("#sway").style.animationPlayState = "paused";
-    const p = frontRect(k), g = growGeom(k, p);
+    const p = frontRect(k), g0 = growGeom(k, p);
     const DIN = tIn * GROW_TIME, DOUT = tOut * GROW_TIME;
     cam.style.transformOrigin = `${p.x}px ${p.y}px`;
     camAnim && camAnim.cancel();
     // el nudo se aleja y se apaga mientras la publicación crece (sólo transform/opacity, sin desenfoque)
     camAnim = cam.animate([{ transform: "scale(1)", opacity: 1 }, { transform: "scale(1.2)", opacity: .15 }],
       { duration: DIN * .5, delay: DIN * .1, easing: E_IO, fill: "both" });
-    const layer = makeLayer(k, holdMs + DIN + DOUT, g, p);
+    const layer = makeLayer(k, 60000, g0, p);
     stage.appendChild(layer);
     faces[k].style.visibility = "hidden";                  // la capa de pantalla completa la reemplaza en el mismo lugar
-    await growIn(layer, tIn, g);
+    await growIn(layer, tIn, g0);
     cam.style.visibility = "hidden";                       // tapado por la pantalla completa: no se dibuja
+    faces[k].style.visibility = "";
     showTag(k);
 
-    // 4. Mostrar: la portada y, si es un carrusel, el resto de sus archivos (→ salta a la próxima publicación)
-    const nf = P.files.length, part = 1 / nf;
-    // video recortado: sólo lo que falta hasta el segundo de corte (ya empezó a correr mientras crecía)
-    const vMs = it.cut ? Math.max(1000, (it.cut - layer.parts.main.currentTime) * 1000) : holdMs;
-    if (it.cut) layer.parts.main.ontimeupdate = e => { if (e.target.currentTime >= it.cut) e.target.pause(); };
-    let skipped = await (it.v ? hold(vMs, k, false, 0, part) : holdImg(0, part, beats));
-    for (let q = 1; q < nf && !skipped; q++) {
-      const F = FILES[P.files[q]];
-      const cnt = tag.querySelector(".cnt"); if (cnt) cnt.textContent = ` · ${q + 1} de ${nf}`;
-      await showExtra(layer, F);
-      skipped = await (F.v ? hold(videoMs(F), k, false, q * part, (q + 1) * part) : holdImg(q * part, (q + 1) * part, 4));
+    // 3. Todas las publicaciones de la actividad, una atrás de la otra, sin minimizarse
+    //    (▶ / → pasa a la siguiente publicación; ◀ o un clic en la barra cortan la actividad y van a esa)
+    let kEnd = k;
+    for (let j = 0; j < ks.length; j++, n++) {
+      const kk = ks[j], PP = ITEMS[kk], F0 = FILES[PP.files[0]];
+      if (j > 0) { await load(PP.files[0]); await switchPost(layer, kk); }
+      last = kEnd = kk;
+      countEl.innerHTML = `<b>${pad(kk + 1)}</b> / ${N}`;
+      // Videos completos (entre 4 pulsos y 20 s) o hasta su corte; imágenes con el patrón rítmico o los segundos del documento
+      const beats = RHYTHM[n % RHYTHM.length];
+      const holdImg = (a0, a1, b) => PP.s ? hold(PP.s * 1000, kk, false, a0, a1) : hold(b, kk, true, a0, a1);
+      const nf = PP.files.length, part = 1 / nf, m0 = layer.parts.main;
+      if (F0.cut) m0.ontimeupdate = e => { if (e.target.currentTime >= F0.cut) e.target.pause(); };
+      const vMs = F0.cut ? Math.max(1000, (F0.cut - m0.currentTime) * 1000) : videoMs(F0);
+      let skipped = await (F0.v ? hold(vMs, kk, false, 0, part) : holdImg(0, part, beats));
+      for (let q = 1; q < nf && !skipped; q++) {
+        const F = FILES[PP.files[q]];
+        await showExtra(layer, F);
+        skipped = await (F.v ? hold(videoMs(F), kk, false, q * part, (q + 1) * part) : holdImg(q * part, (q + 1) * part, 4));
+      }
+      seen.add(kk);
+      if (seen.size === N) seen.clear();
+      [...thumbs.children].forEach((t, q) => t.classList.toggle("done", seen.has(q)));
+      if (forced !== null) break;
     }
     await backToCover(layer);
-    seen.add(k);
-    if (seen.size === N) seen.clear();
-    [...thumbs.children].forEach((t, q) => t.classList.toggle("done", seen.has(q)));
 
-    // 5. Volver al nudo con una transición de la serie
+    // 4. Al terminar la actividad, la última publicación vuelve a su lugar en el nudo (el nudo ya giró hasta ella)
+    for (let i = 0; i < RINGS; i++) ringW[i] = i === ITEMS[kEnd].seg ? 1 : 0;
+    pos += ((heroU[kEnd] - pos) % 1 + 1) % 1; applyRot();
+    faces.forEach(f => f.classList.remove("front")); faces[kEnd].classList.add("front");
+    camAnim.cancel();                                      // medir el lugar con el nudo a tamaño normal
+    const pe = frontRect(kEnd), g = growGeom(kEnd, pe);
+    cam.style.transformOrigin = `${pe.x}px ${pe.y}px`;
+    faces[kEnd].style.visibility = "hidden";
     hideTag();
     const vid = layer.querySelector("video"); if (vid) vid.pause();
-    camAnim.cancel();
     cam.style.visibility = "";
     camAnim = cam.animate([{ transform: "scale(1.2)", opacity: .15 }, { transform: "scale(1)", opacity: 1 }],
       { duration: DOUT * .5, delay: DOUT * .4, easing: E_IO, fill: "both" });
     await shrinkBack(layer, tOut, g);
-    faces[k].style.visibility = "";
+    faces[kEnd].style.visibility = "";
     layer.querySelectorAll("video").forEach(stopVideo);
     layer.remove(); curEl = null;
     await done(camAnim);
