@@ -48,6 +48,7 @@
   .tile.front { box-shadow: 0 0 0 3px var(--paper), 0 0 0 10px var(--red); }
   .tile { border-radius: 6px; box-shadow: 0 0 0 4px rgba(109,12,15,.35); }
   .tile.front { box-shadow: 0 0 0 4px var(--paper), 0 0 0 10px var(--red); }
+  .tile.ghost { cursor: default; }
   .tile.vid::after { content: "▶"; position: absolute; right: 6%; bottom: 4%; font-size: 20px; color: var(--paper);
     background: var(--red); border-radius: 50%; width: 36px; height: 36px; display: grid; place-items: center; }
 
@@ -61,6 +62,16 @@
   #label span { display: inline; padding: .06em .32em .1em; background: var(--red); color: var(--paper);
     font-size: clamp(40px, 5.6vw, 96px); font-weight: 700; line-height: 1.32;
     box-decoration-break: clone; -webkit-box-decoration-break: clone; box-shadow: 0 10px 30px rgba(60,0,0,.25); }
+
+  /* ---------- Placa de apertura ---------- */
+  #intro { position: fixed; inset: 0; z-index: 40; pointer-events: none; color: var(--wine); text-align: center; }
+  #intro > div { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(90vw, 900px); opacity: 0; }
+  #intro img { width: min(34vw, 46vh); display: block; margin: 0 auto 3.2vh; }
+  #intro .inst { margin: 0 0 4.5vh; font-size: clamp(15px, 1.5vw, 26px); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+  #intro .dir { margin: 0; font-size: clamp(22px, 2.4vw, 40px); line-height: 1.25; }
+  #intro .dir span { display: block; font-style: italic; font-size: .72em; opacity: .85; }
+  #intro .b p { margin: 0; font-size: clamp(38px, 5.2vw, 92px); line-height: 1.15; font-style: italic; }
+  #intro .b b { font-style: normal; color: var(--red); }
 
   /* ---------- Pantalla completa ---------- */
   #stage { position: fixed; inset: 0; overflow: hidden; z-index: 10; pointer-events: none; }
@@ -123,6 +134,18 @@
   .sl input::-webkit-slider-thumb { -webkit-appearance: none; width: 17px; height: 17px; border-radius: 50%; background: var(--red); border: 2px solid var(--wine); }
   .sl input::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--red); border: 2px solid var(--wine); }
   #speedPanel h3 { font-size: 14px; font-weight: 400; font-style: italic; color: var(--red); margin: 4px 0 8px; }
+  /* Interruptor (toggle) del panel de Ajustes */
+  .tog { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; padding-bottom: 14px; border-bottom: 1.5px dashed rgba(109,12,15,.3);
+    color: var(--wine); font-size: 13.5px; cursor: pointer; user-select: none; }
+  .tog input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .tog i { flex: none; position: relative; width: 42px; height: 24px; border-radius: 999px; border: 2px solid var(--wine);
+    background: var(--paper); transition: background .2s; }
+  .tog i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
+    background: var(--wine); transition: transform .2s, background .2s; }
+  .tog input:checked + i { background: var(--red); border-color: var(--red); }
+  .tog input:checked + i::after { transform: translateX(18px); background: var(--paper); }
+  .tog input:focus-visible + i { outline: 2px solid var(--red); outline-offset: 2px; }
+  .tog small { font-size: 11px; font-style: italic; opacity: .7; }
   #styles { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1.5px dashed rgba(109,12,15,.3); }
   #styles button { width: auto; height: 30px; border-radius: 999px; padding: 0 12px; font: 12px var(--serif); }
   #styles button.on { background: var(--red); border-color: var(--red); color: var(--paper); }
@@ -133,6 +156,11 @@
   button { background: var(--paper); border: 2px solid var(--wine); color: var(--wine); width: 42px; height: 42px; border-radius: 50%; cursor: pointer; font-size: 14px; transition: background .2s, color .2s, transform .2s; }
   button:hover { background: var(--wine); color: var(--paper); transform: scale(1.08); }
   #thumbs { position: fixed; bottom: 4vh; left: 5vw; right: 5vw; display: flex; gap: 4px; z-index: 30; padding: 9px 14px; }
+  /* Presentación limpia: contador, botones y barra de progreso aparecen al mover el mouse o tocar la pantalla
+     y se van solos a los 5 s sin actividad (con el interruptor apagado, o la tecla H, quedan siempre a la vista) */
+  #hud, #thumbs { transition: opacity .5s, visibility .5s; }
+  body:not(.ui):not(.peek):not(.panel) #hud, body:not(.ui):not(.peek):not(.panel) #thumbs { opacity: 0 !important; visibility: hidden; pointer-events: none; }
+  body:not(.ui):not(.peek):not(.panel) { cursor: none; }
   .t { flex: 1; height: 5px; background: rgba(109,12,15,.18); border-radius: 3px; overflow: hidden; cursor: pointer; position: relative; }
   .t.segstart { margin-left: 14px; }
   .t:first-child { margin-left: 0; }
@@ -150,6 +178,14 @@
   <div id="cam"><div id="view"><div id="sway"><div id="ring"></div></div></div></div>
   <div id="label"><small></small><span></span></div>
 </div>
+<!-- Placa de apertura -->
+<div id="intro">
+  <div class="a"><img src="brand/logo-psique.png" alt="Espacio Psique"><p class="inst">Espacio Psique · Institución psicoanalítica</p>
+    <p class="dir"><b>Lic. María Esther Sanchez</b><span>fundadora y directora</span></p></div>
+  <div class="b"><p>Así vivimos el año <b>2026</b><br>en Espacio Psique</p></div>
+</div>
+<!-- Música de fondo en loop: poner el archivo en brand/musica.mp3 -->
+<audio id="music" src="brand/musica.mp3" loop preload="auto"></audio>
 <div id="stage"></div>
 
 <div id="hud">
@@ -157,7 +193,7 @@
   <div id="controls">
     <button id="speedBtn" class="pill" title="Ajustes: estilo y velocidades (V)">Ajustes</button>
     <div id="beat"></div>
-    <button id="sound" title="Sonido de los videos">🔇</button>
+    <button id="sound" title="Música de fondo (M)">🔊</button>
     <button id="prev" title="Anterior (←)">◀</button>
     <button id="play" title="Pausa / reproducir (espacio)">❚❚</button>
     <button id="next" title="Siguiente (→)">▶</button>
@@ -168,6 +204,11 @@
   <div class="bar"><i class="star">★</i><i class="field"></i><i class="dot"></i><i class="dot" id="speedClose" title="Cerrar"></i></div>
   <div class="inner">
     <h2>Ajustes</h2>
+    <h3>Pantalla</h3>
+    <label class="tog"><input type="checkbox" id="uiToggle"><i></i><span>Ocultar contador, botones y barra <small>(aparecen 5 s al mover el mouse o tocar la pantalla · tecla H)</small></span></label>
+    <h3>Música</h3>
+    <label class="sl"><span>Volumen de la canción</span><b id="volVal"></b>
+      <input type="range" id="vol" min="0" max="100" step="1"><small>Los videos van siempre sin sonido · tecla M: silenciar / volver</small></label>
     <h3>Cómo se ven de perfil (tecla E)</h3>
     <div id="styles"></div>
     <div id="sliders"></div>
@@ -190,30 +231,27 @@
 <div id="loader">Cargando…</div>
 
 <script>
-// ---------- Contenido: las publicaciones del Google Doc (media/manifest.js), en 3 anillos ----------
-// Cada sección del documento va a un anillo; dentro de cada una se respeta el orden del documento.
+// ---------- Contenido: las publicaciones del Google Doc (media/manifest.js) ----------
+// Se recorren en el orden del documento: actividad por actividad, cada una con todo su contenido.
+// Cada actividad vive en uno de los 3 anillos del nudo.
 const SEC_NAME = {
-  "FORMACION": "Formación", "ESCRITURA CREATIVA": "Escritura Creativa", "FILOSOFIA": "Filosofía",
-  "ENTRE CINE Y FANTASMAS Y CINE AMIGO": "Entre Cine y Fantasmas · Cine Amigo",
-  "TEATRO MARATONICO": "Teatro Maratónico", "ARTE DIVINO": "Arte DiVino", "EVENTO AURORAS": "Evento Auroras",
-  "ANIVERSARIO": "Aniversario", "JUEGOS": "Juegos", "A CAJON ABIERTO": "A Cajón Abierto", "MUSIQUE": "Musique",
-  "MOVER LO QUE NO SE DICE": "Mover lo que no se dice", "MUESTRA ABRAZOS": "Muestra Abrazos",
+  "FORMACION": "Formación", "TEATRO MARATONICO": "Teatro Maratónico", "ARTE DIVINO": "Arte DiVino",
+  "ESCRITURA CREATIVA": "Escritura Creativa", "FILOSOFIA": "Filosofía", "CINE": "Entre Cine y Fantasmas · Cine Amigo",
+  "JUEGOS": "Tarde y Noche de Juegos", "MOVER": "Mover lo que no se dice", "MUSIQUE": "Musique",
+  "CAJON": "A Cajón Abierto", "AURORAS": "Auroras", "ANIVERSARIO": "Aniversario 26 años",
 };
 const SEGMENTS = [
   { name: "Formación", secs: ["FORMACION"] },
-  { name: "Pensamiento y escritura", secs: ["ESCRITURA CREATIVA", "FILOSOFIA", "ENTRE CINE Y FANTASMAS Y CINE AMIGO"] },
-  { name: "Arte y encuentros", secs: ["TEATRO MARATONICO", "ARTE DIVINO", "EVENTO AURORAS", "ANIVERSARIO", "JUEGOS",
-    "A CAJON ABIERTO", "MUSIQUE", "MOVER LO QUE NO SE DICE", "MUESTRA ABRAZOS"] },
+  { name: "Pensamiento y escritura", secs: ["ESCRITURA CREATIVA", "FILOSOFIA", "CINE"] },
+  { name: "Arte y encuentros", secs: ["TEATRO MARATONICO", "ARTE DIVINO", "JUEGOS", "MOVER", "MUSIQUE", "CAJON", "AURORAS", "ANIVERSARIO"] },
 ];
 // FILES: cada archivo (una miniatura de perfil en el nudo). ITEMS: cada publicación (una parada de la presentación).
+// s = segundos por placa y cut = segundos máximos de video, cuando el documento los pide.
 const FILES = [], ITEMS = [];
-SEGMENTS.forEach((s, si) => {
-  s.secs.forEach(sec => POSTS.filter(p => p.sec === sec).forEach(p => {
-    const files = p.files.map(f => FILES.push({ f: f.f, v: f.v, dur: f.d, src: "media/" + f.f, ps: f.p && "media/" + f.p, seg: si, post: ITEMS.length }) - 1);
-    ITEMS.push({ seg: si, sec: SEC_NAME[sec] || sec, code: p.code, files });
-  }));
-  const n = ITEMS.filter(it => it.seg === si).length;
-  s.sub = s.secs.length > 1 ? s.secs.map(x => SEC_NAME[x]).join(" · ") : `${n} publicaciones`;
+POSTS.forEach(p => {
+  let si = SEGMENTS.findIndex(s => s.secs.includes(p.sec)); if (si < 0) si = 2;
+  const files = p.files.map(f => FILES.push({ f: f.f, v: f.v, dur: f.d, src: "media/" + f.f, ps: f.p && "media/" + f.p, seg: si, post: ITEMS.length, cut: p.cut }) - 1);
+  ITEMS.push({ seg: si, sec: SEC_NAME[p.sec] || p.sec, code: p.code, files, s: p.s });
 });
 const N = ITEMS.length;
 
@@ -309,7 +347,7 @@ function stylize(src, style) {
 }
 // Miniatura de perfil en el estilo actual (lienzo y URL; se calcula al elegir el estilo y queda guardada)
 function styledThumbCanvas(k) {
-  const it = FILES[k];
+  const it = typeof k === "object" ? k : FILES[k];      // un archivo (índice) o un fantasma (objeto)
   if (!it.tc) return null;
   it.stc = it.stc || {};
   if (!it.stc[STYLE]) {
@@ -323,7 +361,7 @@ function styledThumbCanvas(k) {
   return it.stc[STYLE];
 }
 function styledThumb(k) {
-  const it = FILES[k];
+  const it = typeof k === "object" ? k : FILES[k];
   if (STYLE === "orig") return it.thumb;
   it.st = it.st || {};
   if (!it.st[STYLE]) { const c = styledThumbCanvas(k); it.st[STYLE] = (c && toURL(c)) || it.thumb; }
@@ -418,27 +456,69 @@ function point(i, th) {                       // punto del anillo i en el ángul
 // el archivo j de M está en u = j/M. La portada de cada publicación (su primer archivo) es la "titular":
 // cuando el giro pos llega a su u, queda en el punto exterior de su anillo, sale de la fila, gira de frente y crece.
 // Los demás archivos de un carrusel van pegados a su portada y se ven después, a pantalla completa.
-// PROFILE: grados de giro "de perfil". En 70° (+ hasta ~8° que suma la perspectiva) ninguna queda de canto:
-// siempre se ve al menos ~1/6 de cada publicación
-const PROFILE = 70;
+// PROFILE: grados de giro "de perfil" (90 = de canto). En 80° se ven bien de costado, como lomos de libros,
+// y la perspectiva todavía deja ver una franja de cada imagen
+const PROFILE = 80;
+// ARCHIVOS FANTASMA: para que el nudo se vea tupido, cada anillo se completa hasta PER_RING miniaturas con
+// "fantasmas" intercalados entre los archivos de verdad. Nunca se amplían ni se pueden clickear: sólo forman el nudo.
+// Cada fantasma es un recorte distinto (zoom, espejado y apenas desenfocado) de un archivo real del mismo anillo,
+// así tiene su misma paleta de colores y se camufla con el resto.
+const PER_RING = 78;
 const tiles = [], faces = [], heroU = [], ringW = [0, 0, 0];
+let seed = 7;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;   // azar fijo: el nudo queda igual en cada carga
 for (let i = 0; i < RINGS; i++) {
   const fs = [];
   FILES.forEach((F, fi) => { if (F.seg === i) fs.push(fi); });
+  // intercalar: los fantasmas se reparten parejo entre los archivos reales (un carrusel queda junto)
+  const M = Math.max(PER_RING, fs.length), slots = [];
   fs.forEach((fi, j) => {
-    const F = FILES[fi], k = F.post, hero = ITEMS[k].files[0] === fi;
+    slots.push({ fi });
+    const g = Math.round((j + 1) * (M - fs.length) / fs.length) - Math.round(j * (M - fs.length) / fs.length);
+    for (let q = 0; q < g; q++) {
+      const from = fs[Math.floor(rnd() * fs.length)];
+      slots.push({ ghost: { from, zoom: 1.35 + rnd() * 1.1, ox: rnd(), oy: rnd(), flip: rnd() < .5, v: FILES[from].v && rnd() < .5 } });
+    }
+  });
+  slots.forEach((S, j) => {
     const t = document.createElement("div");
-    t.className = "tile" + (F.v ? " vid" : "");
-    t.onclick = () => request(k);
-    ring.appendChild(t);
     // w: ancho (en vueltas) de la zona donde la titular sale de frente, a la medida de la separación del anillo
-    const T = { t, i, u: j / fs.length, fi, k, hero, w: .9 / fs.length };
+    const T = { t, i, u: j / slots.length, w: .9 / slots.length, hero: false };
+    if (S.ghost) {
+      t.className = "tile ghost" + (S.ghost.v ? " vid" : "");
+      T.g = S.ghost;
+    } else {
+      const F = FILES[S.fi], k = F.post;
+      t.className = "tile" + (F.v ? " vid" : "");
+      t.onclick = () => request(k);
+      Object.assign(T, { fi: S.fi, k, hero: ITEMS[k].files[0] === S.fi });
+      if (T.hero) { faces[k] = t; heroU[k] = T.u; }
+    }
+    ring.appendChild(t);
     tiles.push(T);
-    if (hero) { faces[k] = t; heroU[k] = T.u; }
   });
 }
+// La miniatura de un fantasma: un recorte de su archivo de origen (se arma una sola vez)
+function ghostCanvas(G) {
+  const src = FILES[G.from].tc;
+  if (!src) return null;
+  const W = src.width, H = src.height, w = W / G.zoom, h = H / G.zoom;
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const g = c.getContext("2d");
+  g.filter = "blur(2px) saturate(1.05)";
+  if (G.flip) { g.translate(W, 0); g.scale(-1, 1); }
+  g.drawImage(src, (W - w) * G.ox, (H - h) * G.oy, w, h, -6, -6, W + 12, H + 12);
+  return c;
+}
 function paintTiles() {
-  tiles.forEach(T => { const u = styledThumb(T.fi); if (u) T.t.style.backgroundImage = `url("${u}")`; });
+  tiles.forEach(T => {
+    let u;
+    if (T.g) {
+      if (!T.g.tc) { T.g.tc = ghostCanvas(T.g); T.g.thumb = T.g.tc && toURL(T.g.tc); }
+      u = T.g.tc && styledThumb(T.g);
+    } else u = styledThumb(T.fi);
+    if (u) T.t.style.backgroundImage = `url("${u}")`;
+  });
 }
 // Las miniaturas se dibujan al tamaño que tienen de frente (el mayor) y se achican con scale:
 // así el navegador nunca agranda una imagen chica, que es lo que la pixelaba.
@@ -528,7 +608,7 @@ function makeLayer(k, durMs, g, p) {
   let main;
   if (it.v) {
     main = document.createElement("video");
-    Object.assign(main, { src: it.src, muted: !soundOn, playsInline: true, autoplay: true, poster: it.poster || "" });
+    Object.assign(main, { src: it.src, muted: true, defaultMuted: true, volume: 0, playsInline: true, autoplay: true, poster: it.poster || "" });
   } else {
     main = document.createElement("div");
     main.style.backgroundImage = `url("${it.src}")`;
@@ -556,7 +636,7 @@ async function showExtra(layer, F) {
   let e;
   if (F.v) {
     e = document.createElement("video");
-    Object.assign(e, { src: F.src, muted: !soundOn, playsInline: true, autoplay: true, poster: F.poster || "" });
+    Object.assign(e, { src: F.src, muted: true, defaultMuted: true, volume: 0, playsInline: true, autoplay: true, poster: F.poster || "" });
   } else {
     e = document.createElement("div");
     e.style.backgroundImage = `url("${F.src}")`;
@@ -578,7 +658,8 @@ async function backToCover(layer) {
   await done(e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, easing: "ease-in", fill: "forwards" }));
   stopVideo(e); e.remove();
 }
-const videoMs = F => Math.min(20000, Math.max(4 * BEAT, Math.ceil((F.dur || 6) * 1000 / BEAT) * BEAT));
+const videoMs = F => F.cut ? Math.min(F.cut, F.dur || F.cut) * 1000
+  : Math.min(20000, Math.max(4 * BEAT, Math.ceil((F.dur || 6) * 1000 / BEAT) * BEAT));
 function frontRect(k) {
   const b = faces[k].getBoundingClientRect();
   const x = b.left + b.width / 2, y = b.top + b.height / 2;
@@ -661,7 +742,7 @@ async function segmentCard(si, ms) {
 }
 function showLabel(k) {
   const it = ITEMS[k];
-  label.querySelector("small").textContent = `Actividades · ${SEGMENTS[it.seg].name}`;
+  label.querySelector("small").textContent = "Actividades";
   const changed = label.querySelector("span").textContent !== it.sec || label.style.opacity !== "1";
   label.querySelector("span").textContent = it.sec;
   label.style.opacity = 1;
@@ -670,7 +751,7 @@ function showLabel(k) {
 }
 function showTag(k) {
   const it = ITEMS[k], n = it.files.length;
-  tag.innerHTML = `<b>${it.sec}</b><small>${pad(k + 1)} / ${N}<span class="cnt">${n > 1 ? ` · 1 de ${n}` : ""}</span></small>`;
+  tag.innerHTML = `<b>${it.sec}</b>`;                     // sólo el título de la actividad, sin numeración
   // que entre en el margen libre a la izquierda de la publicación (si hay lugar)
   const post = stage.querySelector(".post");
   if (post) tag.style.maxWidth = Math.max(200, post.getBoundingClientRect().left - innerWidth * .05 - 28) + "px";
@@ -690,25 +771,13 @@ ITEMS.forEach((it, k) => {
 });
 
 // ---------- Estado y controles ----------
-let playing = true, holding = false, skip = false, forced = null, last = -1, soundOn = false;
-// Orden al azar, alternando grupos de actividades: nunca dos seguidas del mismo grupo (mientras queden de otros).
-// El grupo se sortea con peso según cuántas le quedan (así los tres terminan parejos); dentro de él se elige
-// al azar entre las 3 publicaciones que tiene más cerca hacia adelante, para que el nudo no dé vueltas enteras.
-// Cada publicación sale una vez por vuelta completa de las 85; después se vuelve a empezar.
+let playing = true, holding = false, skip = false, forced = null, last = -1;
+// En el orden del documento: actividad por actividad (Formación completa, después Teatro Maratónico, …).
+// Al terminar la última vuelve a empezar.
 const played = new Set(), history = [];
 function nextTarget() {
   if (forced !== null) { const f = forced; forced = null; return f; }
-  if (played.size >= N) played.clear();
-  const lastSeg = last >= 0 ? ITEMS[last].seg : -1;
-  const left = SEGMENTS.map((_, si) => ITEMS.map((_, k) => k).filter(k => ITEMS[k].seg === si && !played.has(k)));
-  let segs = left.map((l, si) => si).filter(si => left[si].length && si !== lastSeg);
-  if (!segs.length) segs = left.map((l, si) => si).filter(si => left[si].length);
-  const total = segs.reduce((a, si) => a + left[si].length, 0);
-  let r = Math.random() * total, seg = segs[0];
-  for (const si of segs) { r -= left[si].length; if (r < 0) { seg = si; break; } }
-  const ahead = k => ((heroU[k] - pos) % 1 + 1) % 1;
-  const near = left[seg].sort((a, b) => ahead(a) - ahead(b)).slice(0, 3);
-  return near[Math.floor(Math.random() * near.length)];
+  return (last + 1) % N;
 }
 function request(k) { forced = k; if (holding) skip = true; }
 function waitPlaying() { return new Promise(res => { const c = () => playing ? res() : setTimeout(c, 100); c(); }); }
@@ -735,13 +804,13 @@ function togglePlay() {
   stage.querySelectorAll(".main").forEach(m => m.getAnimations().forEach(a => playing ? a.play() : a.pause()));
   if (curEl && curEl.isConnected && curEl.tagName === "VIDEO") playing ? curEl.play() : curEl.pause();
 }
-$("#sound").onclick = () => {
-  soundOn = !soundOn; $("#sound").textContent = soundOn ? "🔊" : "🔇";
-  stage.querySelectorAll("video").forEach(v => v.muted = !soundOn);
-};
+// Los videos van siempre sin sonido: sólo suena la música de fondo. Este botón (o la tecla M) la silencia / la vuelve a prender.
+function toggleMusic() { music.muted = !music.muted; $("#sound").textContent = music.muted ? "🔇" : "🔊"; if (!music.muted) startMusic(); }
+$("#sound").onclick = toggleMusic;
+addEventListener("keydown", e => { if (e.key.toLowerCase() === "m") toggleMusic(); });
 $("#next").onclick = () => { if (holding) skip = true; };
-// ◀ vuelve a la publicación que se mostró antes (en el orden al azar)
-$("#prev").onclick = () => { if (history.length > 1) { history.pop(); request(history.pop()); } };
+// ◀ vuelve a la publicación anterior
+$("#prev").onclick = () => request((Math.max(0, last) - 1 + N) % N);
 playBtn.onclick = togglePlay;
 addEventListener("keydown", e => {
   if (e.key === "ArrowRight") $("#next").onclick();
@@ -772,8 +841,6 @@ const SLIDERS = [
     show: v => `≈ ${fmt(1.6 * GROW_TIME * BEAT / v / 1000)} s` },
   { key: "sway", name: "Balanceo", hint: "Vaivén suave del nudo", min: 0, max: 3, step: .1,
     show: v => v ? `${fmt(v)}×` : "quieto" },
-  { key: "logo", name: "Logo al frente", hint: "Cada 8 publicaciones el logo pasa delante del nudo", min: 0, max: 3, step: .1,
-    show: v => v ? `≈ ${fmt(Math.max(2600, 4 * BEAT * v) / 1000)} s` : "no aparece" },
 ];
 const slidersEl = $("#sliders"), speedPanel = $("#speedPanel"), speedBtn = $("#speedBtn");
 slidersEl.innerHTML = SLIDERS.map(s =>
@@ -791,7 +858,7 @@ function applySpeeds() {
 slidersEl.oninput = e => { SP[e.target.dataset.k] = +e.target.value; applySpeeds(); };
 slidersEl.onkeydown = e => e.stopPropagation();   // las flechas mueven el slider, no las publicaciones
 $("#speedReset").onclick = () => { Object.assign(SP, SP_DEF); applySpeeds(); };
-const togglePanel = open => { speedPanel.classList.toggle("open", open); speedBtn.classList.toggle("on", open); };
+const togglePanel = open => { speedPanel.classList.toggle("open", open); speedBtn.classList.toggle("on", open); document.body.classList.toggle("panel", open); };
 speedBtn.onclick = () => togglePanel(!speedPanel.classList.contains("open"));
 $("#speedClose").onclick = () => togglePanel(false);
 addEventListener("keydown", e => {
@@ -799,6 +866,34 @@ addEventListener("keydown", e => {
   else if (e.key === "Escape") togglePanel(false);
 });
 applySpeeds();
+
+// ---------- Herramientas: contador, botones y barra ----------
+// Por defecto están ocultas y aparecen al mover el mouse o tocar la pantalla; a los 5 s sin actividad se van.
+// El interruptor de Ajustes (o la tecla H) las deja siempre a la vista, y queda guardado.
+// Los atajos de teclado andan siempre.
+const uiToggle = $("#uiToggle"), PEEK_MS = 5000;
+let peekT = 0, mx = null, my = null;
+function peek() {
+  document.body.classList.add("peek");
+  clearTimeout(peekT);
+  peekT = setTimeout(() => document.body.classList.remove("peek"), PEEK_MS);
+}
+// Sólo cuenta un movimiento real: el navegador también avisa "mousemove" cuando la animación pasa bajo el cursor quieto
+addEventListener("mousemove", e => {
+  if (mx !== null && Math.hypot(e.screenX - mx, e.screenY - my) > 3) peek();
+  mx = e.screenX; my = e.screenY;
+});
+addEventListener("pointerdown", peek);
+addEventListener("touchstart", peek, { passive: true });
+addEventListener("wheel", peek, { passive: true });
+function setHidden(hide) {
+  document.body.classList.toggle("ui", !hide);
+  uiToggle.checked = hide;
+  store.set("herramientasAuto", hide ? "1" : "0");
+}
+uiToggle.onchange = () => setHidden(uiToggle.checked);
+addEventListener("keydown", e => { if (e.key.toLowerCase() === "h") setHidden(document.body.classList.contains("ui")); });
+setHidden(store.get("herramientasAuto") !== "0");
 
 // ---------- Estilo de las miniaturas de perfil ----------
 const stylesEl = $("#styles"), toast = $("#toast");
@@ -822,11 +917,43 @@ addEventListener("keydown", e => {
 });
 setStyle(STYLE, false);
 
+// ---------- Música de fondo (brand/musica.mp3, en loop) ----------
+// El navegador no deja sonar audio hasta el primer clic o tecla: si no arranca solo, arranca con eso.
+const music = $("#music"), volEl = $("#vol");
+// Volumen elegido en Ajustes (se guarda en el navegador)
+function setVolume(p) {
+  p = Math.max(0, Math.min(100, Math.round(p)));
+  music.volume = p / 100; volEl.value = p;
+  $("#volVal").textContent = p ? `${p} %` : "sin sonido";
+  store.set("volumenMusica", String(p));
+}
+volEl.oninput = () => setVolume(+volEl.value);
+volEl.onkeydown = e => e.stopPropagation();          // las flechas mueven el slider, no las publicaciones
+{ const v = parseFloat(store.get("volumenMusica")); setVolume(isNaN(v) ? 80 : v); }
+function startMusic() { music.play().catch(() => {}); }
+["pointerdown", "keydown", "touchstart"].forEach(ev => addEventListener(ev, () => { if (music.paused) startMusic(); }));
+
+// ---------- Placas: logo y directora, después "Así vivimos el año 2026…" ----------
+// Se ven al abrir y otra vez cada vez que se pasa de una actividad a la siguiente (con el nudo apagado detrás).
+async function intro() {
+  const A = $("#intro .a"), B = $("#intro .b");
+  const fade = (el, a, b, d) => done(el.animate([{ opacity: a, transform: `translate(-50%, ${a ? -50 : -47}%)` },
+    { opacity: b, transform: `translate(-50%, ${b ? -50 : -53}%)` }], { duration: d, easing: E_IO, fill: "forwards" }));
+  bigLogo.style.opacity = 0;
+  await fade(A, 0, 1, 1400); await sleep(4200); await fade(A, 1, 0, 1000);
+  await fade(B, 0, 1, 1300); await sleep(3200); await fade(B, 1, 0, 1000);
+  bigLogo.style.opacity = "";
+}
+
 // ---------- Secuencia principal ----------
 let camAnim = null;
 async function run() {
   layout();
   pos = -1; applyRot();
+  cam.style.opacity = 0;
+  startMusic();
+  await intro();
+  cam.style.opacity = "";
   cam.animate([{ transform: "scale(.4)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 1600, easing: E_OUT });
   await tween(pos, 0, BEAT * 6 / SP.spin, t => 1 - Math.pow(1 - t, 3), a => { pos = a; applyRot(); });
 
@@ -836,12 +963,20 @@ async function run() {
     await load(P.files[0]);
     const beats = RHYTHM[n % RHYTHM.length];
     // Los videos se muestran completos (entre 4 pulsos y 20 s); las imágenes siguen el patrón rítmico
-    const holdMs = it.v ? videoMs(it) : beats * BEAT * SP.hold;
+    // (si el documento fija segundos por placa, se respetan tal cual)
+    const holdMs = it.v ? videoMs(it) : P.s ? P.s * 1000 : beats * BEAT * SP.hold;
+    const holdImg = (a0, a1, b) => P.s ? hold(P.s * 1000, k, false, a0, a1) : hold(b, k, true, a0, a1);
     const tIn = (beats <= 5 ? BEAT * 1.4 : BEAT * 1.8) / SP.trans;
     const tOut = (beats <= 5 ? BEAT * 1.2 : BEAT * 1.6) / SP.trans;
 
-    // 0. Cada LOGO_EVERY publicaciones el logo pasa al frente del nudo
-    if (n > 0 && n % LOGO_EVERY === 0 && SP.logo > 0) await logoMoment(BEAT * 4 * SP.logo);
+    // 0. Al pasar a otra actividad (p. ej. de Formación a Teatro Maratónico) vuelven las placas del logo y del 2026
+    if (last >= 0 && ITEMS[last].sec !== P.sec) {
+      label.style.opacity = 0;
+      await done(cam.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, easing: E_IO, fill: "forwards" }));
+      await intro();
+      await done(cam.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1100, easing: E_IO, fill: "forwards" }));
+      cam.getAnimations().forEach(a => a.cancel());
+    }
     played.add(k); history.push(k);
     if (history.length > 200) history.shift();
 
@@ -872,12 +1007,15 @@ async function run() {
 
     // 4. Mostrar: la portada y, si es un carrusel, el resto de sus archivos (→ salta a la próxima publicación)
     const nf = P.files.length, part = 1 / nf;
-    let skipped = await (it.v ? hold(holdMs, k, false, 0, part) : hold(beats, k, true, 0, part));
+    // video recortado: sólo lo que falta hasta el segundo de corte (ya empezó a correr mientras crecía)
+    const vMs = it.cut ? Math.max(1000, (it.cut - layer.parts.main.currentTime) * 1000) : holdMs;
+    if (it.cut) layer.parts.main.ontimeupdate = e => { if (e.target.currentTime >= it.cut) e.target.pause(); };
+    let skipped = await (it.v ? hold(vMs, k, false, 0, part) : holdImg(0, part, beats));
     for (let q = 1; q < nf && !skipped; q++) {
       const F = FILES[P.files[q]];
       const cnt = tag.querySelector(".cnt"); if (cnt) cnt.textContent = ` · ${q + 1} de ${nf}`;
       await showExtra(layer, F);
-      skipped = await (F.v ? hold(videoMs(F), k, false, q * part, (q + 1) * part) : hold(4, k, true, q * part, (q + 1) * part));
+      skipped = await (F.v ? hold(videoMs(F), k, false, q * part, (q + 1) * part) : holdImg(q * part, (q + 1) * part, 4));
     }
     await backToCover(layer);
     seen.add(k);

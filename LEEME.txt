@@ -1,5 +1,8 @@
-NUDO BORROMEO - ESPACIO PSIQUE
+﻿NUDO BORROMEO - ESPACIO PSIQUE
 ==============================
+
+VERLA ONLINE (sin descargar nada): https://langorithm.github.io/psique-cierre-2026/
+También se puede ver sin internet con esta carpeta, como se explica abajo.
 
 CÓMO ABRIRLA (Windows)
 1. Descomprimí el zip (no la abras desde adentro del zip).
@@ -13,17 +16,32 @@ Sin conexión se ve igual pero con otra letra.
 Si no abre el .bat: clic derecho en servidor.ps1 > "Ejecutar con PowerShell",
 y después abrí http://localhost:8765/ en el navegador.
 
+ORDEN
+  Placas de apertura (logo y "Así vivimos el año 2026…") y después actividad por actividad,
+  en el orden del Google Doc. Las placas vuelven a aparecer cada vez que cambia la actividad.
+
 CONTROLES
+  El contador, los botones y la barra de progreso aparecen al mover el mouse o tocar
+  la pantalla, y se van solos a los 5 segundos sin actividad.
+  Para dejarlos siempre a la vista: Ajustes (V) > Pantalla, o la tecla H.
+  H            deja siempre a la vista / vuelve a ocultar contador, botones y barra
   Espacio      pausa / sigue
   ← →          publicación anterior / siguiente
   F            pantalla completa
   V            panel de Ajustes (estilo de las miniaturas y velocidades)
   E            cambia el estilo de las miniaturas de perfil
-  🔇 / 🔊      sonido de los videos
+  M  o  🔊     silencia / vuelve a prender la música (los videos van siempre sin sonido)
   Clic en una miniatura o en una barra de abajo: va a esa publicación
 
 QUÉ HAY
   index.html          la presentación
-  media/              las 85 publicaciones del Google Doc (153 imágenes y videos)
+  media/              las 43 publicaciones del Google Doc (63 imágenes y videos)
+                      (el nudo suma "archivos fantasma": recortes de esas mismas imágenes que sólo
+                      lo hacen más tupido; nunca se amplían)
   media/manifest.js   la lista: actividad del documento, link de Instagram y archivos
   brand/              logo y textura de papel
+
+MÚSICA
+  Suena de fondo "Ciudad del Sol" (brand/musica.mp3), en loop: al terminar vuelve a empezar.
+  El volumen se ajusta en Ajustes (V) > Música. Los videos van siempre sin sonido.
+  Si el navegador no la deja arrancar sola, empieza con el primer clic o tecla.
