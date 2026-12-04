@@ -1,0 +1,29 @@
+NUDO BORROMEO - ESPACIO PSIQUE
+==============================
+
+CÓMO ABRIRLA (Windows)
+1. Descomprimí el zip (no la abras desde adentro del zip).
+2. Doble clic en "Abrir presentacion.bat".
+   Se abre una ventana minimizada (el servidor local) y la presentación en el navegador.
+3. Para terminar, cerrá esa ventana minimizada.
+
+Hace falta internet sólo para la tipografía (Charis SIL, de Google Fonts).
+Sin conexión se ve igual pero con otra letra.
+
+Si no abre el .bat: clic derecho en servidor.ps1 > "Ejecutar con PowerShell",
+y después abrí http://localhost:8765/ en el navegador.
+
+CONTROLES
+  Espacio      pausa / sigue
+  ← →          publicación anterior / siguiente
+  F            pantalla completa
+  V            panel de Ajustes (estilo de las miniaturas y velocidades)
+  E            cambia el estilo de las miniaturas de perfil
+  🔇 / 🔊      sonido de los videos
+  Clic en una miniatura o en una barra de abajo: va a esa publicación
+
+QUÉ HAY
+  index.html          la presentación
+  media/              las 85 publicaciones del Google Doc (153 imágenes y videos)
+  media/manifest.js   la lista: actividad del documento, link de Instagram y archivos
+  brand/              logo y textura de papel

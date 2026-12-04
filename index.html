@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nudo borromeo</title>
+<!-- Tipografía del logo: Charis SIL (versión libre de Bitstream Charter, la letra de "Psique") -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Charis+SIL:ital,wght@0,400;0,700;1,400;1,700&display=swap">
+<style>
+  /* ---------- Identidad visual ---------- */
+  :root {
+    --paper: #fbf8f6;   /* fondo blanco cálido */
+    --red:   #d93a2e;   /* rojo coral de las formas */
+    --wine:  #6d0c0f;   /* bordó de bandas y trazos */
+    --ink:   #151111;   /* texto */
+    --serif: "Charis SIL", Charter, "Bitstream Charter", Georgia, serif;
+    --hand:  18px 13px 20px 11px / 13px 20px 12px 18px;   /* esquinas "dibujadas a mano" */
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--paper); overflow: hidden; font-family: var(--serif); color: var(--ink); }
+
+  /* ---------- Escena ---------- */
+  /* Textura de papel arrugado: baldosa espejada (empalma sin costuras), a 3/4 de su tamaño real
+     y apenas transparente sobre el color papel. Ajustes: --tex-size (zoom) y --tex-op (opacidad) */
+  :root { --tex-size: 1970px; --tex-op: .7; }
+  #scene, .layer .bd { background: var(--paper); }
+  #scene::before, .layer .bd::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: var(--tex-op);
+    background: url(brand/papel-baldosa.jpg) center / var(--tex-size) auto repeat; }
+  #scene { position: fixed; inset: 0; overflow: hidden; }
+  /* multiply: el blanco del PNG se funde con el papel (y con el nudo cuando pasa al frente) */
+  #bigLogo { position: absolute; left: 50%; top: 52%; width: min(68vw, 125vh, 920px); height: auto; mix-blend-mode: multiply;
+    transform: translate(-50%, -50%); opacity: .13; pointer-events: none; user-select: none; }
+  #bigLogo.front { z-index: 5; }
+  #cam { position: absolute; inset: 0; will-change: transform, opacity; }
+  #view { position: absolute; inset: 0; perspective: 1500px; perspective-origin: 50% 40%; }
+  #sway { position: absolute; left: 50%; top: 55%; width: 0; height: 0; transform-style: preserve-3d; animation: sway 11s ease-in-out infinite alternate; }
+  @keyframes sway { from { transform: rotateX(8deg) rotateY(-5deg); } to { transform: rotateX(5deg) rotateY(5deg); } }
+  #ring { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; }
+
+  /* Archivos que forman el nudo (de perfil) */
+  /* Medidas a escala ×2.4: la miniatura se dibuja grande y se achica (ver BIG en el código) */
+  /* Sin sombras difusas ni mezclas: 180 miniaturas en 3D tienen que ser baratas de dibujar */
+  .tile { position: absolute; cursor: pointer; border-radius: 10px; background: #e9dcd8 center / cover no-repeat;
+    box-shadow: 0 0 0 3px var(--paper), 0 0 0 6px rgba(109,12,15,.55); backface-visibility: hidden; }
+  .tile.front { box-shadow: 0 0 0 3px var(--paper), 0 0 0 10px var(--red); }
+  .tile { border-radius: 6px; box-shadow: 0 0 0 4px rgba(109,12,15,.35); }
+  .tile.front { box-shadow: 0 0 0 4px var(--paper), 0 0 0 10px var(--red); }
+  .tile.vid::after { content: "▶"; position: absolute; right: 6%; bottom: 4%; font-size: 20px; color: var(--paper);
+    background: var(--red); border-radius: 50%; width: 36px; height: 36px; display: grid; place-items: center; }
+
+  /* Título de la sección, en el centro del nudo mientras gira hacia la publicación (antes de ampliarla) */
+  #label { position: fixed; left: 50%; top: 52%; width: min(80vw, 760px); transform: translate(-50%, -50%); text-align: center;
+    z-index: 2; pointer-events: none; opacity: 0; transition: opacity .4s; }
+  /* Bloques llenos (rojo y papel) para que se despegue del nudo, como la etiqueta roja del logo */
+  #label small { display: table; padding: 6px 14px 5px; margin: 0 auto 12px; background: var(--paper); color: var(--wine);
+    font-size: clamp(12px, 1vw, 15px); font-weight: 700; letter-spacing: .16em; text-transform: uppercase;
+    box-shadow: 0 6px 18px rgba(60,0,0,.18); }
+  #label span { display: inline; padding: .06em .32em .1em; background: var(--red); color: var(--paper);
+    font-size: clamp(40px, 5.6vw, 96px); font-weight: 700; line-height: 1.32;
+    box-decoration-break: clone; -webkit-box-decoration-break: clone; box-shadow: 0 10px 30px rgba(60,0,0,.25); }
+
+  /* ---------- Pantalla completa ---------- */
+  #stage { position: fixed; inset: 0; overflow: hidden; z-index: 10; pointer-events: none; }
+  /* Todo se anima con transform y opacity (los acelera la placa de video); nada de clip-path ni filtros animados */
+  .layer { position: absolute; inset: 0; }
+  .layer .bd { position: absolute; inset: 0; overflow: hidden; opacity: 0; will-change: opacity; }
+  .layer .bg { position: absolute; inset: -6%; background: center / cover no-repeat; filter: blur(34px) saturate(1.15); opacity: .55; }
+  .layer .post { position: absolute; overflow: hidden; border-radius: 8px; will-change: transform; background: var(--paper);
+    box-shadow: 0 0 0 1px rgba(109,12,15,.15); }
+  .layer .main { position: absolute; inset: 0; width: 100%; height: 100%; background: center / 100% 100% no-repeat; object-fit: cover; }
+  .layer .main.extra { background-size: cover; }    /* los demás archivos de un carrusel, en el marco de la portada */
+  .layer .sty { position: absolute; inset: 0; background: center / 100% 100% no-repeat; will-change: opacity; }
+  #toast { position: fixed; left: 50%; bottom: calc(4vh + 46px); transform: translateX(-50%); z-index: 35; padding: 8px 20px;
+    font-size: 14px; font-style: italic; color: var(--wine); opacity: 0; pointer-events: none; transition: opacity .3s; }
+
+  /* ---------- Tarjeta de grupo de actividades (ventana dibujada) ---------- */
+  .bar { display: flex; align-items: center; gap: .45em; color: var(--wine); }
+  .bar .star { font-style: normal; font-size: 1.15em; line-height: 1; }
+  .bar .field { flex: 1; height: .8em; border: .14em solid var(--wine); border-radius: .2em; }
+  .bar .dot { width: .85em; height: .85em; border: .14em solid var(--wine); border-radius: 50%; }
+  #card { position: fixed; left: 50%; top: 50%; z-index: 30; width: min(720px, 86vw); pointer-events: none; opacity: 0;
+    transform: translate(-50%, -50%); background: var(--paper); border: 3px solid var(--wine); border-radius: var(--hand);
+    padding: 0 16px 16px; box-shadow: 0 24px 60px rgba(60,0,0,.28); }
+  #card .bar { font-size: 15px; height: 46px; }
+  #card .inner { border: 2.5px solid var(--wine); border-radius: 8px 6px 9px 5px; padding: 5vh 3vw; text-align: center; }
+  #cardKicker { font-size: clamp(13px, 1.1vw, 17px); font-style: italic; color: var(--red); margin-bottom: 2vh; }
+  #cardTitle { font-size: clamp(34px, 4.6vw, 76px); font-weight: 700; line-height: 1.12; }
+  #cardTitle .w { display: inline-block; overflow: hidden; vertical-align: bottom; margin: 0 .12em; padding-bottom: .1em; }
+  #cardTitle .w > span { display: inline-block; }
+  #cardSub { margin-top: 2vh; font-size: clamp(14px, 1.15vw, 19px); color: var(--wine); line-height: 1.5; }
+
+  /* Título de la sección del documento sobre la publicación a pantalla completa: sólo texto, sin caja */
+  #tag { position: fixed; left: 5vw; bottom: calc(4vh + 52px); z-index: 30; pointer-events: none; opacity: 0; max-width: 40vw;
+    text-shadow: 0 0 14px var(--paper), 0 0 4px var(--paper), 0 0 2px var(--paper); }
+  #tag b { display: block; font-size: clamp(20px, 1.9vw, 30px); font-weight: 700; color: var(--ink); line-height: 1.2; }
+  #tag small { display: block; margin-top: 6px; font-size: 12px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--red); font-variant-numeric: tabular-nums; }
+
+  /* ---------- Interfaz ---------- */
+  #hud { position: fixed; top: 4vh; left: 5vw; right: 5vw; display: flex; justify-content: space-between; align-items: center; z-index: 30; }
+  .pill { background: var(--paper); border: 2px solid var(--wine); border-radius: 999px; }
+  #count { padding: 6px 16px; font-size: 14px; color: var(--wine); font-variant-numeric: tabular-nums; }
+  #count b { font-size: 22px; color: var(--red); font-weight: 700; }
+  #speedBtn { width: auto; border-radius: 999px; padding: 0 18px; font: italic 13px var(--serif); }
+  #speedBtn.on { background: var(--wine); color: var(--paper); }
+  /* Panel de velocidades (ventana dibujada) */
+  #speedPanel { position: fixed; top: calc(4vh + 56px); right: 5vw; z-index: 40; width: min(380px, 90vw); background: var(--paper);
+    border: 3px solid var(--wine); border-radius: var(--hand); padding: 0 12px 12px; box-shadow: 0 18px 50px rgba(60,0,0,.25);
+    transform-origin: top right; transition: opacity .3s, transform .3s; opacity: 0; transform: translateY(-8px) rotate(-1deg) scale(.96); pointer-events: none; }
+  #speedPanel.open { opacity: 1; transform: none; pointer-events: auto; }
+  #speedPanel .bar { font-size: 13px; height: 38px; }
+  #speedClose { cursor: pointer; }
+  #speedPanel .inner { border: 2px solid var(--wine); border-radius: 8px 6px 9px 5px; padding: 14px 18px 16px; }
+  #speedPanel h2 { font-size: 20px; font-weight: 400; color: var(--wine); margin-bottom: 10px; }
+  .sl { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; margin: 12px 0; color: var(--wine); }
+  .sl span { font-size: 13.5px; }
+  .sl b { font-size: 13px; color: var(--red); font-variant-numeric: tabular-nums; text-align: right; }
+  .sl small { grid-column: 1 / -1; font-size: 11px; font-style: italic; opacity: .7; }
+  .sl input { grid-column: 1 / -1; -webkit-appearance: none; appearance: none; width: 100%; height: 4px; margin: 8px 0 2px; border-radius: 2px; background: rgba(109,12,15,.22); cursor: pointer; }
+  .sl input::-webkit-slider-thumb { -webkit-appearance: none; width: 17px; height: 17px; border-radius: 50%; background: var(--red); border: 2px solid var(--wine); }
+  .sl input::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--red); border: 2px solid var(--wine); }
+  #speedPanel h3 { font-size: 14px; font-weight: 400; font-style: italic; color: var(--red); margin: 4px 0 8px; }
+  #styles { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1.5px dashed rgba(109,12,15,.3); }
+  #styles button { width: auto; height: 30px; border-radius: 999px; padding: 0 12px; font: 12px var(--serif); }
+  #styles button.on { background: var(--red); border-color: var(--red); color: var(--paper); }
+  #speedPanel .inner { max-height: calc(92vh - 120px); overflow-y: auto; }
+  #speedReset { width: auto; height: 34px; border-radius: 999px; padding: 0 16px; margin-top: 4px; font: italic 12.5px var(--serif); }
+  #beat { width: 12px; height: 12px; border-radius: 50%; background: var(--red); }
+  #controls { display: flex; gap: 10px; align-items: center; }
+  button { background: var(--paper); border: 2px solid var(--wine); color: var(--wine); width: 42px; height: 42px; border-radius: 50%; cursor: pointer; font-size: 14px; transition: background .2s, color .2s, transform .2s; }
+  button:hover { background: var(--wine); color: var(--paper); transform: scale(1.08); }
+  #thumbs { position: fixed; bottom: 4vh; left: 5vw; right: 5vw; display: flex; gap: 4px; z-index: 30; padding: 9px 14px; }
+  .t { flex: 1; height: 5px; background: rgba(109,12,15,.18); border-radius: 3px; overflow: hidden; cursor: pointer; position: relative; }
+  .t.segstart { margin-left: 14px; }
+  .t:first-child { margin-left: 0; }
+  .t:hover { background: rgba(109,12,15,.4); }
+  .t i { position: absolute; inset: 0; background: var(--red); transform-origin: left; transform: scaleX(0); }
+  .t.done i { transform: scaleX(1); }
+  #loader { position: fixed; inset: 0; display: grid; place-items: center; z-index: 50; background: var(--paper); font-size: 18px; font-style: italic; color: var(--wine); transition: opacity .6s; }
+</style>
+<script src="media/manifest.js"></script>
+</head>
+<body>
+<div id="scene">
+  <!-- Fondo: el logo de Psique, grande y solo. Cada tanto pasa al frente del nudo -->
+  <img id="bigLogo" src="brand/logo-psique.png" alt="">
+  <div id="cam"><div id="view"><div id="sway"><div id="ring"></div></div></div></div>
+  <div id="label"><small></small><span></span></div>
+</div>
+<div id="stage"></div>
+
+<div id="hud">
+  <div id="count" class="pill"><b>—</b></div>
+  <div id="controls">
+    <button id="speedBtn" class="pill" title="Ajustes: estilo y velocidades (V)">Ajustes</button>
+    <div id="beat"></div>
+    <button id="sound" title="Sonido de los videos">🔇</button>
+    <button id="prev" title="Anterior (←)">◀</button>
+    <button id="play" title="Pausa / reproducir (espacio)">❚❚</button>
+    <button id="next" title="Siguiente (→)">▶</button>
+  </div>
+</div>
+
+<div id="speedPanel">
+  <div class="bar"><i class="star">★</i><i class="field"></i><i class="dot"></i><i class="dot" id="speedClose" title="Cerrar"></i></div>
+  <div class="inner">
+    <h2>Ajustes</h2>
+    <h3>Cómo se ven de perfil (tecla E)</h3>
+    <div id="styles"></div>
+    <div id="sliders"></div>
+    <button id="speedReset" class="pill">Restablecer</button>
+  </div>
+</div>
+
+<div id="card">
+  <div class="bar"><i class="star">★</i><i class="field"></i><i class="dot"></i><i class="dot"></i></div>
+  <div class="inner">
+    <div id="cardKicker"></div>
+    <h1 id="cardTitle"></h1>
+    <p id="cardSub"></p>
+  </div>
+</div>
+<div id="tag"></div>
+<div id="toast" class="pill"></div>
+
+<div id="thumbs" class="pill"></div>
+<div id="loader">Cargando…</div>
+
+<script>
+// ---------- Contenido: las publicaciones del Google Doc (media/manifest.js), en 3 anillos ----------
+// Cada sección del documento va a un anillo; dentro de cada una se respeta el orden del documento.
+const SEC_NAME = {
+  "FORMACION": "Formación", "ESCRITURA CREATIVA": "Escritura Creativa", "FILOSOFIA": "Filosofía",
+  "ENTRE CINE Y FANTASMAS Y CINE AMIGO": "Entre Cine y Fantasmas · Cine Amigo",
+  "TEATRO MARATONICO": "Teatro Maratónico", "ARTE DIVINO": "Arte DiVino", "EVENTO AURORAS": "Evento Auroras",
+  "ANIVERSARIO": "Aniversario", "JUEGOS": "Juegos", "A CAJON ABIERTO": "A Cajón Abierto", "MUSIQUE": "Musique",
+  "MOVER LO QUE NO SE DICE": "Mover lo que no se dice", "MUESTRA ABRAZOS": "Muestra Abrazos",
+};
+const SEGMENTS = [
+  { name: "Formación", secs: ["FORMACION"] },
+  { name: "Pensamiento y escritura", secs: ["ESCRITURA CREATIVA", "FILOSOFIA", "ENTRE CINE Y FANTASMAS Y CINE AMIGO"] },
+  { name: "Arte y encuentros", secs: ["TEATRO MARATONICO", "ARTE DIVINO", "EVENTO AURORAS", "ANIVERSARIO", "JUEGOS",
+    "A CAJON ABIERTO", "MUSIQUE", "MOVER LO QUE NO SE DICE", "MUESTRA ABRAZOS"] },
+];
+// FILES: cada archivo (una miniatura de perfil en el nudo). ITEMS: cada publicación (una parada de la presentación).
+const FILES = [], ITEMS = [];
+SEGMENTS.forEach((s, si) => {
+  s.secs.forEach(sec => POSTS.filter(p => p.sec === sec).forEach(p => {
+    const files = p.files.map(f => FILES.push({ f: f.f, v: f.v, src: "media/" + f.f, seg: si, post: ITEMS.length }) - 1);
+    ITEMS.push({ seg: si, sec: SEC_NAME[sec] || sec, code: p.code, files });
+  }));
+  const n = ITEMS.filter(it => it.seg === si).length;
+  s.sub = s.secs.length > 1 ? s.secs.map(x => SEC_NAME[x]).join(" · ") : `${n} publicaciones`;
+});
+const N = ITEMS.length;
+
+// Tempo base (pulsos por minuto) × velocidad elegida en el slider
+const BPM = 72;
+// Velocidades ajustables desde el panel (se guardan en el navegador)
+const SP_DEF = { tempo: 1, spin: 1, hold: 1, trans: 1, sway: 1, card: 1, logo: 1 };
+// Lo guardado en el navegador puede no estar disponible (p. ej. en el visor de artifacts): nunca debe romper la página
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+                set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+let saved = {}; try { saved = JSON.parse(store.get("velocidades") || "{}") || {}; } catch (e) {}
+const SP = Object.assign({}, SP_DEF, saved);
+let BEAT = 60000 / (BPM * SP.tempo);                       // a 1× ≈ 833 ms por pulso
+const RHYTHM = [8, 6, 6, 8, 5, 5, 6, 8, 6, 5];              // pulsos en pantalla completa (imágenes)
+const RED = "#d93a2e", WINE = "#6d0c0f";
+
+const $ = s => document.querySelector(s);
+const stage = $("#stage"),cam = $("#cam"), ring = $("#ring"), label = $("#label"),
+      card = $("#card"), tag = $("#tag"), thumbs = $("#thumbs"), countEl = $("#count"), beatEl = $("#beat"), playBtn = $("#play");
+const E_OUT = "cubic-bezier(.16,1,.3,1)", E_IO = "cubic-bezier(.77,0,.18,1)";
+const done = a => a.finished.catch(()=>{});
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const pad = n => String(n).padStart(2, "0");
+
+
+// ---------- Carga (imágenes y videos) ----------
+const cache = {};
+// Miniatura nítida: recorta a 4:5 y reduce en pasos de a la mitad (evita el "pixelado" de achicar de golpe)
+function makeThumb(src, sw, sh, TW = 480, TH = 600) {
+  try {
+    const a = TW / TH;
+    let x = 0, y = 0, w = sw, h = sh;
+    if (sw / sh > a) { w = sh * a; x = (sw - w) / 2; } else { h = sw / a; y = (sh - h) / 2; }
+    let cur = src;
+    const step = (cw, ch) => {
+      const c = document.createElement("canvas"); c.width = cw; c.height = ch;
+      const g = c.getContext("2d"); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+      g.drawImage(cur, x, y, w, h, 0, 0, cw, ch);
+      cur = c; x = 0; y = 0; w = cw; h = ch;
+    };
+    while (w > TW * 2) step(Math.round(w / 2), Math.round(h / 2));
+    step(TW, TH);
+    return cur;
+  } catch (e) { return null; }
+}
+const toURL = c => { try { return c.toDataURL("image/jpeg", .9); } catch (e) { return null; } };
+
+// ---------- Estilos: cómo se ven las publicaciones de perfil (y desde qué pasan a color al agrandarse) ----------
+const STYLES = [
+  { id: "orig",  name: "A color" },
+  { id: "bn",    name: "Blanco y negro → color" },
+  { id: "duo",   name: "Duotono bordó → color" },
+  { id: "papel", name: "Papel lavado → color vivo" },
+  { id: "trama", name: "Trama de puntos → imagen" },
+  { id: "rojo",  name: "Rojo sólido → imagen" },
+];
+let STYLE = store.get("estiloPerfil") || "orig";
+const PAPER_RGB = [251, 248, 246], WINE_RGB = [109, 12, 15];
+// Procesa una copia del lienzo según el estilo (se hace una sola vez por imagen: nada de filtros en vivo)
+function stylize(src, style) {
+  const w = src.width, h = src.height;
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const g = c.getContext("2d");
+  g.drawImage(src, 0, 0);
+  let d; try { d = g.getImageData(0, 0, w, h); } catch (e) { return src; }   // lienzo protegido: queda sin estilo
+  const p = d.data;
+  if (style === "trama") {
+    const cell = Math.max(6, Math.round(w / 70));
+    g.fillStyle = "#fbf8f6"; g.fillRect(0, 0, w, h);
+    g.fillStyle = "#6d0c0f";
+    for (let y = 0; y < h; y += cell) for (let x = 0; x < w; x += cell) {
+      const i = ((Math.min(h - 1, y + cell / 2 | 0)) * w + Math.min(w - 1, x + cell / 2 | 0)) * 4;
+      const l = (.299 * p[i] + .587 * p[i + 1] + .114 * p[i + 2]) / 255;
+      const rad = cell * .62 * Math.sqrt(1 - l);
+      if (rad > .4) { g.beginPath(); g.arc(x + cell / 2, y + cell / 2, rad, 0, 7); g.fill(); }
+    }
+    return c;
+  }
+  for (let i = 0; i < p.length; i += 4) {
+    const r = p[i], gr = p[i + 1], b = p[i + 2], l = .299 * r + .587 * gr + .114 * b;
+    if (style === "bn") {
+      const v = Math.max(0, Math.min(255, (l - 128) * 1.12 + 128)); p[i] = p[i + 1] = p[i + 2] = v;
+    } else if (style === "duo") {
+      const t = Math.max(0, Math.min(1, (l / 255 - .08) * 1.15));
+      for (let q = 0; q < 3; q++) p[i + q] = WINE_RGB[q] + (PAPER_RGB[q] - WINE_RGB[q]) * t;
+    } else if (style === "papel") {
+      const px = [r, gr, b];
+      for (let q = 0; q < 3; q++) p[i + q] = (l + (px[q] - l) * .3) * .45 + PAPER_RGB[q] * .55;
+    }
+  }
+  g.putImageData(d, 0, 0);
+  return c;
+}
+// Miniatura de perfil en el estilo actual (lienzo y URL; se calcula al elegir el estilo y queda guardada)
+function styledThumbCanvas(k) {
+  const it = FILES[k];
+  if (!it.tc) return null;
+  it.stc = it.stc || {};
+  if (!it.stc[STYLE]) {
+    if (STYLE === "orig") it.stc[STYLE] = it.tc;
+    else if (STYLE === "rojo") {
+      const c = document.createElement("canvas"); c.width = it.tc.width; c.height = it.tc.height;
+      const g = c.getContext("2d"); g.fillStyle = RED; g.fillRect(0, 0, c.width, c.height);
+      it.stc[STYLE] = c;
+    } else it.stc[STYLE] = stylize(it.tc, STYLE);
+  }
+  return it.stc[STYLE];
+}
+function styledThumb(k) {
+  const it = FILES[k];
+  if (STYLE === "orig") return it.thumb;
+  it.st = it.st || {};
+  if (!it.st[STYLE]) { const c = styledThumbCanvas(k); it.st[STYLE] = (c && toURL(c)) || it.thumb; }
+  return it.st[STYLE];
+}
+
+// La misma publicación entera (sin recortar) en el estilo actual, para la transición a pantalla completa
+function styledFull(k) {
+  const it = FILES[k];
+  if (STYLE === "orig" || STYLE === "rojo" || !it.full) return null;
+  it.sf = it.sf || {};
+  if (!it.sf[STYLE]) {
+    const sw = it.full.naturalWidth || it.full.width, sh = it.full.naturalHeight || it.full.height;
+    const sc = Math.min(1, 900 / Math.max(sw, sh));
+    const c = document.createElement("canvas"); c.width = Math.round(sw * sc); c.height = Math.round(sh * sc);
+    const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(it.full, 0, 0, c.width, c.height);
+    it.sf[STYLE] = toURL(stylize(c, STYLE));
+  }
+  return it.sf[STYLE];
+}
+function load(k) {
+  const it = FILES[k];
+  if (!cache[k]) cache[k] = new Promise(res => {
+    if (it.v) {
+      const v = document.createElement("video");
+      v.muted = true; v.preload = "auto"; v.playsInline = true;
+      v.onloadeddata = () => { it.w = v.videoWidth; it.h = v.videoHeight; it.dur = v.duration; v.currentTime = Math.min(1, v.duration / 3); };
+      v.onseeked = () => {                         // primer cuadro como miniatura
+        try { const c = document.createElement("canvas"); c.width = 720; c.height = Math.round(720 * v.videoHeight / v.videoWidth);
+              c.getContext("2d").drawImage(v, 0, 0, c.width, c.height); it.poster = c.toDataURL("image/jpeg", .88); it.full = c; } catch (e) {}
+        it.tc = makeThumb(v, v.videoWidth, v.videoHeight);
+        it.thumb = (it.tc && toURL(it.tc)) || it.poster;
+        v.removeAttribute("src"); v.load();        // libera el video que sólo servía para la miniatura
+        res();
+      };
+      v.onerror = () => res();
+      setTimeout(res, 20000);                      // si un video no responde, no frena el arranque
+      v.src = it.src;
+    } else {
+      const img = new Image();
+      img.onload = () => {
+        it.w = img.naturalWidth; it.h = img.naturalHeight; it.poster = it.src;
+        it.full = img;
+        it.tc = makeThumb(img, it.w, it.h);
+        it.thumb = (it.tc && toURL(it.tc)) || it.src;
+        res();
+      };
+      img.onerror = () => res();
+      img.src = it.src;
+    }
+  });
+  return cache[k];
+}
+
+
+// ---------- Nudo borromeo formado por los archivos ----------
+// Tres anillos en triángulo, uno por grupo de actividades. Cada anillo pasa POR ENCIMA de uno y POR DEBAJO
+// del otro en sus cruces (0 sobre 1, 1 sobre 2, 2 sobre 0): ningún par está enlazado, pero los tres
+// juntos no se separan. No hay líneas: los anillos los dibujan las publicaciones, puestas DE PERFIL.
+const RINGS = 3;
+const BASE = [-90, 30, 150].map(d => d * Math.PI / 180);           // dirección de cada anillo
+const OVER = [[0, 1, -1], [-1, 0, 1], [1, -1, 0]];                   // OVER[i][j] = +1 si i pasa sobre j
+let r = 0, c = 0, pos = 0;
+const V = {
+  sub: (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]],
+  norm: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0]/l, a[1]/l, a[2]/l]; },
+};
+const center = i => [c * Math.cos(BASE[i]), c * Math.sin(BASE[i])];
+function point(i, th) {                       // punto del anillo i en el ángulo th (con su altura z)
+  const C = center(i), x = C[0] + r * Math.cos(th), y = C[1] + r * Math.sin(th);
+  let z = 0;
+  for (let j = 0; j < RINGS; j++) if (j !== i) {
+    const Cj = center(j), d = Math.hypot(x - Cj[0], y - Cj[1]) - r;
+    z += OVER[i][j] * r * .16 * Math.exp(-((d / (r * .3)) ** 2));
+  }
+  return [x, y, z];
+}
+// Cada anillo lleva TODOS los archivos de sus publicaciones (una sola vez cada uno), repartidos parejo en la vuelta:
+// el archivo j de M está en u = j/M. La portada de cada publicación (su primer archivo) es la "titular":
+// cuando el giro pos llega a su u, queda en el punto exterior de su anillo, sale de la fila, gira de frente y crece.
+// Los demás archivos de un carrusel van pegados a su portada y se ven después, a pantalla completa.
+// PROFILE: grados de giro "de perfil". En 70° (+ hasta ~8° que suma la perspectiva) ninguna queda de canto:
+// siempre se ve al menos ~1/6 de cada publicación
+const PROFILE = 70;
+const tiles = [], faces = [], heroU = [], ringW = [0, 0, 0];
+for (let i = 0; i < RINGS; i++) {
+  const fs = [];
+  FILES.forEach((F, fi) => { if (F.seg === i) fs.push(fi); });
+  fs.forEach((fi, j) => {
+    const F = FILES[fi], k = F.post, hero = ITEMS[k].files[0] === fi;
+    const t = document.createElement("div");
+    t.className = "tile" + (F.v ? " vid" : "");
+    t.onclick = () => request(k);
+    ring.appendChild(t);
+    // w: ancho (en vueltas) de la zona donde la titular sale de frente, a la medida de la separación del anillo
+    const T = { t, i, u: j / fs.length, fi, k, hero, w: .9 / fs.length };
+    tiles.push(T);
+    if (hero) { faces[k] = t; heroU[k] = T.u; }
+  });
+}
+function paintTiles() {
+  tiles.forEach(T => { const u = styledThumb(T.fi); if (u) T.t.style.backgroundImage = `url("${u}")`; });
+}
+// Las miniaturas se dibujan al tamaño que tienen de frente (el mayor) y se achican con scale:
+// así el navegador nunca agranda una imagen chica, que es lo que la pixelaba.
+const BIG = 2.4;
+let TS = 0;
+function layout() {
+  r = Math.min(innerHeight * .225, innerWidth * .19, 320);
+  c = r * .64;
+  $("#view").style.perspective = r * 7 + "px";
+  TS = r * .42;
+  const W = TS * BIG, H = W * 1.25;
+  tiles.forEach(({ t }) => {
+    t.style.width = W + "px"; t.style.height = H + "px"; t.style.left = -W / 2 + "px"; t.style.top = -H / 2 + "px";
+  });
+  applyRot();
+}
+let current = -1;          // publicación que se está acercando / mostrando
+const SC0 = (1 / BIG).toFixed(4), TAU = Math.PI * 2, DEG = 180 / Math.PI;
+function applyRot() {
+  for (let n = 0; n < tiles.length; n++) {
+    const T = tiles[n], turn = T.u - pos, th = BASE[T.i] + turn * TAU;
+    const P = point(T.i, th);
+    // dirección del anillo en ese punto: la publicación se alinea con ella y queda de costado
+    const phi = Math.atan2(Math.cos(th), -Math.sin(th)) * DEG;
+    let tr;
+    if (T.hero) {
+      const du = Math.abs(((turn % 1) + 1.5) % 1 - .5);
+      // 0 = de perfil, 1 = de frente. Sólo sale el anillo de la actividad en curso (ringW), si no saldrían tres a la vez
+      const near = du > T.w * 4 || !ringW[T.i] ? 0 : ringW[T.i] * Math.exp(-((du / T.w) ** 2));
+      const z = Math.round(near * 10);
+      if (z !== T.z) { T.t.style.zIndex = z; T.z = z; }            // sólo se toca si cambia (re-apilar es caro)
+      tr = `translate3d(${P[0].toFixed(1)}px,${P[1].toFixed(1)}px,${(P[2] + near * r * .7).toFixed(1)}px) rotateZ(${(phi * (1 - near)).toFixed(2)}deg) rotateY(${(PROFILE * (1 - near)).toFixed(2)}deg) scale(${((1 + 1.4 * near) / BIG).toFixed(4)})`;
+    } else {
+      tr = `translate3d(${P[0].toFixed(1)}px,${P[1].toFixed(1)}px,${P[2].toFixed(1)}px) rotateZ(${phi.toFixed(2)}deg) rotateY(${PROFILE}deg) scale(${SC0})`;
+    }
+    if (tr !== T.tr) { T.t.style.transform = tr; T.tr = tr; }
+  }
+}
+addEventListener("resize", layout);
+
+// ---------- Giro ----------
+function tween(from, to, dur, ease, onUpdate) {
+  return new Promise(res => {
+    const t0 = performance.now();
+    const step = now => {
+      const t = Math.min(1, (now - t0) / dur);
+      onUpdate(from + (to - from) * ease(t));
+      t < 1 ? requestAnimationFrame(step) : res();
+    };
+    requestAnimationFrame(step);
+  });
+}
+const easeInOutCubic = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
+const easeOutBack = t => { const c = 1.2; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+async function spinTo(k, beats, fullTurn) {
+  faces.forEach(f => f.classList.remove("front"));
+  let delta = ((heroU[k] - pos) % 1 + 1) % 1;
+  if (delta < 1e-4 || delta > 1 - 1e-4) delta = 0;
+  if (fullTurn) delta += 1;
+  const p0 = pos, target = pos + delta, w0 = ringW.slice(), seg = ITEMS[k].seg;
+  const ease = delta > .03 ? easeInOutCubic : easeOutBack;
+  // mientras gira, el anillo de la actividad nueva pasa a ser el que saca sus portadas al frente
+  // los saltos largos (orden al azar) giran un poco más lento, para que no sea un latigazo
+  await tween(0, 1, beats * BEAT * (1 + Math.min(1, delta) * 1.2) / SP.spin, t => t, t => {
+    const e = ease(t), w = Math.min(1, easeInOutCubic(t) * 1.4);
+    pos = p0 + delta * e;
+    for (let i = 0; i < RINGS; i++) ringW[i] = w0[i] + ((i === seg ? 1 : 0) - w0[i]) * w;
+    applyRot();
+  });
+  pos = target % 1; applyRot();
+  faces[k].classList.add("front");
+}
+
+// ---------- Capa a pantalla completa (la publicación entera, sin recortar) ----------
+// Capa = fondo (papel + versión desenfocada) + la publicación en su rectángulo final.
+// La publicación viaja con transform desde su lugar en el nudo; el fondo aparece con opacity.
+function makeLayer(k, durMs, g, p) {
+  const fi = ITEMS[k].files[0], it = FILES[fi];      // la portada de la publicación
+  const layer = document.createElement("div");
+  layer.className = "layer";
+  const bd = document.createElement("div"); bd.className = "bd";
+  const bg = document.createElement("div"); bg.className = "bg";
+  bg.style.backgroundImage = `url("${it.thumb || it.poster}")`;
+  bd.appendChild(bg);
+  const post = document.createElement("div"); post.className = "post";
+  Object.assign(post.style, { left: g.left + "px", top: g.top + "px", width: g.dw + "px", height: g.dh + "px" });
+  let main;
+  if (it.v) {
+    main = document.createElement("video");
+    Object.assign(main, { src: it.src, muted: !soundOn, playsInline: true, autoplay: true, poster: it.poster || "" });
+  } else {
+    main = document.createElement("div");
+    main.style.backgroundImage = `url("${it.src}")`;
+  }
+  main.className = "main";
+  post.appendChild(main);
+  // versión "de perfil" encima, que se desvanece mientras crece (y vuelve al achicarse)
+  let sty = null;
+  if (STYLE !== "orig") {
+    sty = document.createElement("div"); sty.className = "sty";
+    if (STYLE === "rojo") sty.style.background = RED;
+    else { const u = styledFull(fi); if (u) sty.style.backgroundImage = `url("${u}")`; else sty = null; }
+    if (sty) post.appendChild(sty);
+  }
+  layer.append(bd, post);
+  if (!it.v) main.animate([{ transform: "scale(1)" }, { transform: "scale(1.04)" }], { duration: durMs + 2000, easing: "linear", fill: "forwards" });
+  layer.parts = { bd, post, sty, main };
+  curEl = main;
+  return layer;
+}
+// Carrusel: los demás archivos de la publicación aparecen uno tras otro (fundido) en el mismo marco
+let curEl = null;                                      // lo que se está viendo a pantalla completa
+function stopVideo(v) { if (v && v.tagName === "VIDEO") { v.pause(); v.removeAttribute("src"); v.load(); } }
+async function showExtra(layer, F) {
+  let e;
+  if (F.v) {
+    e = document.createElement("video");
+    Object.assign(e, { src: F.src, muted: !soundOn, playsInline: true, autoplay: true, poster: F.poster || "" });
+  } else {
+    e = document.createElement("div");
+    e.style.backgroundImage = `url("${F.src}")`;
+  }
+  e.className = "main extra";
+  layer.parts.post.appendChild(e);
+  const prev = curEl;
+  curEl = e;
+  if (prev && prev.tagName === "VIDEO") prev.pause();
+  await done(e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 650, easing: "ease-out" }));
+  if (prev && prev !== layer.parts.main) { stopVideo(prev); prev.remove(); }
+}
+// Antes de volver al nudo, reaparece la portada (que es la que vuelve a su lugar de perfil)
+async function backToCover(layer) {
+  const e = curEl;
+  if (!e || e === layer.parts.main) return;
+  if (e.tagName === "VIDEO") e.pause();
+  curEl = layer.parts.main;
+  await done(e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, easing: "ease-in", fill: "forwards" }));
+  stopVideo(e); e.remove();
+}
+const videoMs = F => Math.min(20000, Math.max(4 * BEAT, Math.ceil((F.dur || 6) * 1000 / BEAT) * BEAT));
+function frontRect(k) {
+  const b = faces[k].getBoundingClientRect();
+  const x = b.left + b.width / 2, y = b.top + b.height / 2;
+  return { x, y, w: b.width, h: b.height, px: x / innerWidth * 100, py: y / innerHeight * 100 };
+}
+// Dónde y de qué tamaño queda la publicación a pantalla completa, y cómo encajarla en su lugar del nudo
+function growGeom(k, p) {
+  const it = FILES[ITEMS[k].files[0]], a = (it.w && it.h) ? it.w / it.h : .8;
+  const aw = innerWidth * .92, ah = innerHeight * .92;
+  const dh = Math.min(ah, aw / a), dw = dh * a;
+  const s = Math.max(p.w / dw, p.h / dh);
+  const top = (innerHeight - dh) / 2, left = (innerWidth - dw) / 2;
+  return {
+    from: `translate(${p.x - innerWidth / 2}px, ${p.y - innerHeight / 2}px) scale(${s})`,
+    top, left, dw, dh, s,
+  };
+}
+
+// ---------- De perfil a pantalla completa: la publicación crece desde su lugar en el nudo ----------
+// Una sola línea de tiempo; al volver se reproduce al revés (se achica y vuelve a su lugar).
+// Todo es transform/opacity: lo resuelve la placa de video sin redibujar.
+function growTimeline(L, D, g, reverse) {
+  const { bd, post, sty } = L.parts;
+  const o = { duration: D, fill: "both", direction: reverse ? "reverse" : "normal" };
+  const anims = [];
+  anims.push(post.animate([
+    { transform: g.from, opacity: 0 },
+    { transform: g.from, opacity: 1, offset: .1, easing: E_IO },
+    { transform: "none", opacity: 1 }], o));
+  if (sty) anims.push(sty.animate([{ opacity: 1 }, { opacity: 1, offset: .3 }, { opacity: 0, offset: .85 }, { opacity: 0 }], o));
+  anims.push(bd.animate([{ opacity: 0 }, { opacity: 0, offset: .25 }, { opacity: 1 }], o));
+  return Promise.all(anims.map(done));
+}
+const GROW_TIME = 1.3;                         // duración de la transición respecto del pulso base
+const growIn = (L, d, g) => growTimeline(L, d * GROW_TIME, g, false);
+const shrinkBack = (L, d, g) => growTimeline(L, d * GROW_TIME, g, true);
+
+// ---------- Logo al frente: sube por delante del nudo, que se desvanece un poco ----------
+const LOGO_EVERY = 8;
+const bigLogo = $("#bigLogo");
+async function logoMoment(ms) {
+  const lab = label.style.opacity;
+  label.style.opacity = 0;
+  bigLogo.classList.add("front");
+  const inT = 1100, outT = 900, hold = Math.max(600, ms - inT - outT);
+  cam.animate([{ opacity: 1 }, { opacity: .04 }], { duration: inT, easing: E_IO, fill: "forwards" });
+  await done(bigLogo.animate([
+    { opacity: .13, transform: "translate(-50%,-50%) scale(1)" },
+    { opacity: 1, transform: "translate(-50%,-50%) scale(1.06)" }
+  ], { duration: inT, easing: E_IO, fill: "forwards" }));
+  await sleep(hold);
+  const back = cam.animate([{ opacity: .04 }, { opacity: 1 }], { duration: outT, easing: E_IO, fill: "forwards" });
+  await done(bigLogo.animate([
+    { opacity: 1, transform: "translate(-50%,-50%) scale(1.06)" },
+    { opacity: .13, transform: "translate(-50%,-50%) scale(1)" }
+  ], { duration: outT, easing: E_IO, fill: "forwards" }));
+  await done(back);
+  cam.getAnimations().forEach(a => a.cancel());
+  bigLogo.getAnimations().forEach(a => a.cancel());
+  bigLogo.classList.remove("front");
+  label.style.opacity = lab;
+}
+
+// ---------- Textos ----------
+async function segmentCard(si, ms) {
+  const s = SEGMENTS[si];
+  $("#cardKicker").textContent = "Actividades";
+  $("#cardTitle").innerHTML = s.name.split(" ").map(w => `<span class="w"><span>${w}</span></span>`).join("");
+  $("#cardSub").textContent = s.sub;
+  card.style.opacity = 1;
+  card.animate([{ transform: "translate(-50%,-45%) rotate(-2.5deg) scale(.9)", opacity: 0 }, { transform: "translate(-50%,-50%)", opacity: 1 }], { duration: 700, easing: E_OUT });
+  document.querySelectorAll("#cardTitle .w > span").forEach((el, q) =>
+    el.animate([{ transform: "translateY(110%) rotate(6deg)" }, { transform: "none" }], { duration: 900, delay: 200 + q * 80, easing: E_OUT, fill: "backwards" }));
+  cam.animate([{ opacity: 1 }, { opacity: .25 }], { duration: 500, fill: "forwards" });
+  await sleep(ms);
+  await done(card.animate([{ opacity: 1 }, { opacity: 0, transform: "translate(-50%,-55%) rotate(1.5deg)" }], { duration: 400, easing: "ease-in" }));
+  card.style.opacity = 0;
+  await done(cam.animate([{ opacity: .25 }, { opacity: 1 }], { duration: 500 }));
+  cam.getAnimations().forEach(a => a.cancel());
+}
+function showLabel(k) {
+  const it = ITEMS[k];
+  label.querySelector("small").textContent = `Actividades · ${SEGMENTS[it.seg].name}`;
+  const changed = label.querySelector("span").textContent !== it.sec || label.style.opacity !== "1";
+  label.querySelector("span").textContent = it.sec;
+  label.style.opacity = 1;
+  if (changed) label.animate([{ opacity: 0, transform: "translate(-50%, -44%) scale(.96)" }, { opacity: 1, transform: "translate(-50%, -50%)" }],
+    { duration: 700, easing: E_OUT });
+}
+function showTag(k) {
+  const it = ITEMS[k], n = it.files.length;
+  tag.innerHTML = `<b>${it.sec}</b><small>${pad(k + 1)} / ${N}<span class="cnt">${n > 1 ? ` · 1 de ${n}` : ""}</span></small>`;
+  // que entre en el margen libre a la izquierda de la publicación (si hay lugar)
+  const post = stage.querySelector(".post");
+  if (post) tag.style.maxWidth = Math.max(200, post.getBoundingClientRect().left - innerWidth * .05 - 28) + "px";
+  tag.style.opacity = 1;
+  tag.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 600, delay: 200, easing: E_OUT, fill: "backwards" });
+}
+const hideTag = () => done(tag.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250 })).then(() => tag.style.opacity = 0);
+
+// ---------- Barras de progreso (agrupadas por grupo de actividades) ----------
+const seen = new Set();
+ITEMS.forEach((it, k) => {
+  const t = document.createElement("div");
+  t.className = "t" + (k > 0 && it.seg !== ITEMS[k - 1].seg ? " segstart" : ""); t.innerHTML = "<i></i>";
+  t.title = `${pad(k + 1)} · ${it.sec}`;
+  t.onclick = () => request(k);
+  thumbs.appendChild(t);
+});
+
+// ---------- Estado y controles ----------
+let playing = true, holding = false, skip = false, forced = null, last = -1, soundOn = false;
+// Orden al azar, alternando grupos de actividades: nunca dos seguidas del mismo grupo (mientras queden de otros).
+// El grupo se sortea con peso según cuántas le quedan (así los tres terminan parejos); dentro de él se elige
+// al azar entre las 3 publicaciones que tiene más cerca hacia adelante, para que el nudo no dé vueltas enteras.
+// Cada publicación sale una vez por vuelta completa de las 85; después se vuelve a empezar.
+const played = new Set(), history = [];
+function nextTarget() {
+  if (forced !== null) { const f = forced; forced = null; return f; }
+  if (played.size >= N) played.clear();
+  const lastSeg = last >= 0 ? ITEMS[last].seg : -1;
+  const left = SEGMENTS.map((_, si) => ITEMS.map((_, k) => k).filter(k => ITEMS[k].seg === si && !played.has(k)));
+  let segs = left.map((l, si) => si).filter(si => left[si].length && si !== lastSeg);
+  if (!segs.length) segs = left.map((l, si) => si).filter(si => left[si].length);
+  const total = segs.reduce((a, si) => a + left[si].length, 0);
+  let r = Math.random() * total, seg = segs[0];
+  for (const si of segs) { r -= left[si].length; if (r < 0) { seg = si; break; } }
+  const ahead = k => ((heroU[k] - pos) % 1 + 1) % 1;
+  const near = left[seg].sort((a, b) => ahead(a) - ahead(b)).slice(0, 3);
+  return near[Math.floor(Math.random() * near.length)];
+}
+function request(k) { forced = k; if (holding) skip = true; }
+function waitPlaying() { return new Promise(res => { const c = () => playing ? res() : setTimeout(c, 100); c(); }); }
+// Espera en pulsos (imágenes: se adapta en vivo al slider) o en milisegundos fijos (videos).
+// a0–a1: tramo de la barra que le toca (en un carrusel, cada archivo llena su parte). Devuelve true si se saltó.
+function hold(amount, k, inBeats, a0 = 0, a1 = 1) {
+  holding = true;
+  const bar = thumbs.children[k].querySelector("i");
+  return new Promise(res => {
+    let el = 0, prev = performance.now();
+    const step = now => {
+      if (playing) el += inBeats ? (now - prev) / (BEAT * SP.hold) : now - prev;
+      prev = now;
+      bar.style.transform = `scaleX(${a0 + (a1 - a0) * Math.min(1, el / amount)})`;
+      if (el >= amount || skip) { const s = skip; skip = false; holding = false; if (s || a1 >= 1) bar.style.transform = ""; return res(s); }
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+}
+function togglePlay() {
+  playing = !playing;
+  playBtn.textContent = playing ? "❚❚" : "▶";
+  stage.querySelectorAll(".main").forEach(m => m.getAnimations().forEach(a => playing ? a.play() : a.pause()));
+  if (curEl && curEl.isConnected && curEl.tagName === "VIDEO") playing ? curEl.play() : curEl.pause();
+}
+$("#sound").onclick = () => {
+  soundOn = !soundOn; $("#sound").textContent = soundOn ? "🔊" : "🔇";
+  stage.querySelectorAll("video").forEach(v => v.muted = !soundOn);
+};
+$("#next").onclick = () => { if (holding) skip = true; };
+// ◀ vuelve a la publicación que se mostró antes (en el orden al azar)
+$("#prev").onclick = () => { if (history.length > 1) { history.pop(); request(history.pop()); } };
+playBtn.onclick = togglePlay;
+addEventListener("keydown", e => {
+  if (e.key === "ArrowRight") $("#next").onclick();
+  else if (e.key === "ArrowLeft") $("#prev").onclick();
+  else if (e.key === " ") { e.preventDefault(); togglePlay(); }
+  else if (e.key.toLowerCase() === "f") document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+});
+let tx = null;
+addEventListener("touchstart", e => tx = e.touches[0].clientX);
+addEventListener("touchend", e => { if (tx !== null && Math.abs(e.changedTouches[0].clientX - tx) > 50 && holding) skip = true; tx = null; });
+
+(function pulse() {
+  if (playing) beatEl.animate([{ transform: "scale(1.8)", opacity: 1 }, { transform: "scale(1)", opacity: .6 }], { duration: BEAT * .9, easing: "ease-out", fill: "forwards" });
+  setTimeout(pulse, BEAT);
+})();
+
+// ---------- Panel de velocidades ----------
+const fmt = (x, d = 1) => x.toFixed(d).replace(".", ",");
+const avgBeats = RHYTHM.reduce((a, b) => a + b) / RHYTHM.length;
+const SLIDERS = [
+  { key: "tempo", name: "Ritmo general", hint: "Acelera o frena todo a la vez", min: .4, max: 1.6, step: .1,
+    show: v => `${Math.round(BPM * v)} ppm` },
+  { key: "spin", name: "Giro del nudo", hint: "Rotación hasta la próxima publicación", min: .3, max: 3, step: .1,
+    show: v => `≈ ${fmt(3 * BEAT / v / 1000)} s` },
+  { key: "hold", name: "Pantalla completa", hint: "Tiempo de cada imagen (los videos duran lo que duran)", min: .3, max: 3, step: .1,
+    show: v => `≈ ${fmt(avgBeats * BEAT * v / 1000)} s` },
+  { key: "trans", name: "Transición", hint: "De perfil a pantalla completa (y al volver, al revés)", min: .3, max: 3, step: .1,
+    show: v => `≈ ${fmt(1.6 * GROW_TIME * BEAT / v / 1000)} s` },
+  { key: "sway", name: "Balanceo", hint: "Vaivén suave del nudo", min: 0, max: 3, step: .1,
+    show: v => v ? `${fmt(v)}×` : "quieto" },
+  { key: "logo", name: "Logo al frente", hint: "Cada 8 publicaciones el logo pasa delante del nudo", min: 0, max: 3, step: .1,
+    show: v => v ? `≈ ${fmt(Math.max(2600, 4 * BEAT * v) / 1000)} s` : "no aparece" },
+];
+const slidersEl = $("#sliders"), speedPanel = $("#speedPanel"), speedBtn = $("#speedBtn");
+slidersEl.innerHTML = SLIDERS.map(s =>
+  `<label class="sl"><span>${s.name}</span><b data-k="${s.key}"></b>
+     <input type="range" data-k="${s.key}" min="${s.min}" max="${s.max}" step="${s.step}"><small>${s.hint}</small></label>`).join("");
+function applySpeeds() {
+  BEAT = 60000 / (BPM * SP.tempo);
+  $("#sway").style.animationDuration = SP.sway ? `${11 / SP.sway}s` : "100000s";
+  SLIDERS.forEach(s => {
+    slidersEl.querySelector(`input[data-k="${s.key}"]`).value = SP[s.key];
+    slidersEl.querySelector(`b[data-k="${s.key}"]`).textContent = s.show(SP[s.key]);
+  });
+  store.set("velocidades", JSON.stringify(SP));
+}
+slidersEl.oninput = e => { SP[e.target.dataset.k] = +e.target.value; applySpeeds(); };
+slidersEl.onkeydown = e => e.stopPropagation();   // las flechas mueven el slider, no las publicaciones
+$("#speedReset").onclick = () => { Object.assign(SP, SP_DEF); applySpeeds(); };
+const togglePanel = open => { speedPanel.classList.toggle("open", open); speedBtn.classList.toggle("on", open); };
+speedBtn.onclick = () => togglePanel(!speedPanel.classList.contains("open"));
+$("#speedClose").onclick = () => togglePanel(false);
+addEventListener("keydown", e => {
+  if (e.key.toLowerCase() === "v") togglePanel(!speedPanel.classList.contains("open"));
+  else if (e.key === "Escape") togglePanel(false);
+});
+applySpeeds();
+
+// ---------- Estilo de las miniaturas de perfil ----------
+const stylesEl = $("#styles"), toast = $("#toast");
+let toastT = 0, ready = false;
+stylesEl.innerHTML = STYLES.map(s => `<button data-s="${s.id}">${s.name}</button>`).join("");
+function setStyle(id, announce) {
+  STYLE = id;
+  store.set("estiloPerfil", id);
+  stylesEl.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.s === id));
+  if (ready) paintTiles();                                        // si ya cargó, redibuja las miniaturas
+  if (announce) {
+    toast.textContent = "De perfil: " + STYLES.find(s => s.id === id).name;
+    toast.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => toast.style.opacity = 0, 1800);
+  }
+}
+stylesEl.onclick = e => { const b = e.target.closest("button"); if (b) setStyle(b.dataset.s, false); };
+addEventListener("keydown", e => {
+  if (e.key.toLowerCase() !== "e") return;
+  const i = STYLES.findIndex(s => s.id === STYLE);
+  setStyle(STYLES[(i + 1) % STYLES.length].id, true);
+});
+setStyle(STYLE, false);
+
+// ---------- Secuencia principal ----------
+let camAnim = null;
+async function run() {
+  layout();
+  pos = -1; applyRot();
+  cam.animate([{ transform: "scale(.4)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 1600, easing: E_OUT });
+  await tween(pos, 0, BEAT * 6 / SP.spin, t => 1 - Math.pow(1 - t, 3), a => { pos = a; applyRot(); });
+
+  for (let n = 0; ; n++) {
+    await waitPlaying();
+    const k = nextTarget(), P = ITEMS[k], it = FILES[P.files[0]];
+    await load(P.files[0]);
+    const beats = RHYTHM[n % RHYTHM.length];
+    // Los videos se muestran completos (entre 4 pulsos y 20 s); las imágenes siguen el patrón rítmico
+    const holdMs = it.v ? videoMs(it) : beats * BEAT * SP.hold;
+    const tIn = (beats <= 5 ? BEAT * 1.4 : BEAT * 1.8) / SP.trans;
+    const tOut = (beats <= 5 ? BEAT * 1.2 : BEAT * 1.6) / SP.trans;
+
+    // 0. Cada LOGO_EVERY publicaciones el logo pasa al frente del nudo
+    if (n > 0 && n % LOGO_EVERY === 0 && SP.logo > 0) await logoMoment(BEAT * 4 * SP.logo);
+    played.add(k); history.push(k);
+    if (history.length > 200) history.shift();
+
+    // 2. Girar el nudo hasta que la publicación llegue a su punto exterior (sale de perfil, gira de frente)
+    countEl.innerHTML = `<b>—</b> / ${N}`;
+    showLabel(k);
+    await spinTo(k, beats >= 6 ? 4 : beats >= 4 ? 3 : 2, false);
+    last = k;
+    countEl.innerHTML = `<b>${pad(k + 1)}</b> / ${N}`;
+    await sleep((beats >= 6 ? BEAT : BEAT * .5) / SP.spin);
+
+    // 3. La publicación sale de su lugar en el nudo y crece hasta ocupar la pantalla
+    label.style.opacity = 0;
+    $("#sway").style.animationPlayState = "paused";
+    const p = frontRect(k), g = growGeom(k, p);
+    const DIN = tIn * GROW_TIME, DOUT = tOut * GROW_TIME;
+    cam.style.transformOrigin = `${p.x}px ${p.y}px`;
+    camAnim && camAnim.cancel();
+    // el nudo se aleja y se apaga mientras la publicación crece (sólo transform/opacity, sin desenfoque)
+    camAnim = cam.animate([{ transform: "scale(1)", opacity: 1 }, { transform: "scale(1.2)", opacity: .15 }],
+      { duration: DIN * .5, delay: DIN * .1, easing: E_IO, fill: "both" });
+    const layer = makeLayer(k, holdMs + DIN + DOUT, g, p);
+    stage.appendChild(layer);
+    faces[k].style.visibility = "hidden";                  // la capa de pantalla completa la reemplaza en el mismo lugar
+    await growIn(layer, tIn, g);
+    cam.style.visibility = "hidden";                       // tapado por la pantalla completa: no se dibuja
+    showTag(k);
+
+    // 4. Mostrar: la portada y, si es un carrusel, el resto de sus archivos (→ salta a la próxima publicación)
+    const nf = P.files.length, part = 1 / nf;
+    let skipped = await (it.v ? hold(holdMs, k, false, 0, part) : hold(beats, k, true, 0, part));
+    for (let q = 1; q < nf && !skipped; q++) {
+      const F = FILES[P.files[q]];
+      const cnt = tag.querySelector(".cnt"); if (cnt) cnt.textContent = ` · ${q + 1} de ${nf}`;
+      await showExtra(layer, F);
+      skipped = await (F.v ? hold(videoMs(F), k, false, q * part, (q + 1) * part) : hold(4, k, true, q * part, (q + 1) * part));
+    }
+    await backToCover(layer);
+    seen.add(k);
+    if (seen.size === N) seen.clear();
+    [...thumbs.children].forEach((t, q) => t.classList.toggle("done", seen.has(q)));
+
+    // 5. Volver al nudo con una transición de la serie
+    hideTag();
+    const vid = layer.querySelector("video"); if (vid) vid.pause();
+    camAnim.cancel();
+    cam.style.visibility = "";
+    camAnim = cam.animate([{ transform: "scale(1.2)", opacity: .15 }, { transform: "scale(1)", opacity: 1 }],
+      { duration: DOUT * .5, delay: DOUT * .4, easing: E_IO, fill: "both" });
+    await shrinkBack(layer, tOut, g);
+    faces[k].style.visibility = "";
+    layer.querySelectorAll("video").forEach(stopVideo);
+    layer.remove(); curEl = null;
+    await done(camAnim);
+    camAnim.cancel(); camAnim = null;
+    $("#sway").style.animationPlayState = "running";
+    await sleep(BEAT * .5 / SP.spin);
+  }
+}
+
+// Cargar primero las miniaturas (imágenes y primer cuadro de cada video), de a 6 por vez, después arrancar
+async function loadAll() {
+  const queue = FILES.map((_, i) => i), l = $("#loader");
+  let n = 0;
+  const worker = async () => { while (queue.length) { await load(queue.shift()); l.textContent = `Cargando… ${++n} / ${FILES.length}`; } };
+  await Promise.all(Array.from({ length: 6 }, worker));
+}
+countEl.innerHTML = `<b>—</b> / ${N}`;
+Promise.all([loadAll(), document.fonts.load('1em "Charis SIL"').catch(()=>{})]).then(() => {
+  ready = true;
+  paintTiles();
+  const l = $("#loader");
+  l.style.opacity = 0; setTimeout(() => l.remove(), 600);
+  run();
+});
+</script>
+</body>
+</html>
