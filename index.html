@@ -371,7 +371,8 @@ function load(k) {
         it.thumb = (it.tc && toURL(it.tc)) || it.ps;
         res();
       };
-      img.onerror = () => res();
+      let tries = 0;                               // el servidor a veces corta alguna (503): reintentar
+      img.onerror = () => ++tries > 3 ? res() : setTimeout(() => { img.src = it.ps + "?r=" + tries; }, 700 * tries);
       img.src = it.ps;
     } else {
       const img = new Image();
@@ -382,7 +383,8 @@ function load(k) {
         it.thumb = (it.tc && toURL(it.tc)) || it.src;
         res();
       };
-      img.onerror = () => res();
+      let tries = 0;
+      img.onerror = () => ++tries > 3 ? res() : setTimeout(() => { img.src = it.src + "?r=" + tries; }, 700 * tries);
       img.src = it.src;
     }
   });
