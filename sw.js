@@ -3,7 +3,7 @@
 //   pero si no responde en 4 s o no hay internet, la copia guardada.
 // - imágenes, videos, música y tipografía: la copia guardada; si no está, se baja una vez y se guarda.
 // - la página le pasa la lista completa de archivos y se bajan de a uno en segundo plano.
-const CACHE = "psique-v1";
+const CACHE = "psique-v2";
 const FRESH = /\/(index\.html|manifest\.js)?$/;
 
 self.addEventListener("install", () => self.skipWaiting());
@@ -24,12 +24,13 @@ async function fetchAndStore(url) {
   return r;
 }
 // los videos se piden por partes (Range): se responde el pedazo desde el archivo completo guardado
+// (Blob.slice no lee el archivo entero: sólo el pedazo, a medida que el video lo consume)
 async function ranged(req, full) {
   const m = /bytes=(\d*)-(\d*)/.exec(req.headers.get("range") || "");
   if (!m) return full;
-  const buf = await full.arrayBuffer(), size = buf.byteLength;
+  const blob = await full.blob(), size = blob.size;
   const start = m[1] ? +m[1] : size - +m[2], end = m[1] && m[2] ? Math.min(+m[2], size - 1) : size - 1;
-  return new Response(buf.slice(start, end + 1), { status: 206, statusText: "Partial Content", headers: {
+  return new Response(blob.slice(start, end + 1), { status: 206, statusText: "Partial Content", headers: {
     "Content-Type": full.headers.get("Content-Type") || "video/mp4",
     "Content-Range": `bytes ${start}-${end}/${size}`, "Content-Length": String(end - start + 1), "Accept-Ranges": "bytes" } });
 }
@@ -61,16 +62,30 @@ self.addEventListener("fetch", e => {
   })());
 });
 
-// lista de archivos de la presentación: se bajan los que falten, de a uno, sin apuro
-let queue = Promise.resolve();
+// lista de archivos de la presentación: se bajan los que falten, de a uno, sin apuro.
+// Mientras se está viendo un video la descarga se pausa (y se corta la que estaba en curso),
+// para que el video no tenga que compartir la conexión.
+let queue = Promise.resolve(), paused = false, wake = null, ctl = null;
+const resumed = () => paused ? new Promise(r => wake = r) : Promise.resolve();
+async function store(url) {
+  ctl = new AbortController();
+  const r = await fetch(url, { cache: "no-store", signal: ctl.signal });
+  if (r.ok && r.status === 200) await (await caches.open(CACHE)).put(key(url), r);
+}
 self.addEventListener("message", e => {
-  if (!e.data || e.data.type !== "precache") return;
+  const d = e.data || {};
+  if (d.type === "pause") { paused = true; if (ctl) ctl.abort(); return; }
+  if (d.type === "resume") { paused = false; if (wake) { wake(); wake = null; } return; }
+  if (d.type !== "precache") return;
   queue = queue.then(async () => {
     const c = await caches.open(CACHE);
-    for (const u of e.data.urls) {
+    for (const u of d.urls) {
       const abs = key(new URL(u, self.registration.scope).href);
-      if (await c.match(abs)) continue;
-      try { await fetchAndStore(abs); } catch (err) {}
+      for (let tries = 0; tries < 20; tries++) {
+        await resumed();
+        if (await c.match(abs)) break;
+        try { await store(abs); break; } catch (err) { if (!paused) break; }   // cortada por una pausa: se reintenta después
+      }
     }
   });
   e.waitUntil(queue);

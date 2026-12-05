@@ -837,8 +837,12 @@ function request(k) { forced = k; if (holding) skip = true; }
 function waitPlaying() { return new Promise(res => { const c = () => playing ? res() : setTimeout(c, 100); c(); }); }
 // Espera en pulsos (imágenes: se adapta en vivo al slider) o en milisegundos fijos (videos).
 // a0–a1: tramo de la barra que le toca (en un carrusel, cada archivo llena su parte). Devuelve true si se saltó.
+// mientras hay un video en pantalla, la copia local (sw.js) deja de bajar en segundo plano
+const swSay = type => navigator.serviceWorker && navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage({ type });
 function hold(amount, k, inBeats, a0 = 0, a1 = 1) {
   holding = true;
+  const isVid = curEl && curEl.tagName === "VIDEO";
+  if (isVid) swSay("pause");
   const bar = thumbs.children[k].querySelector("i");
   return new Promise(res => {
     let el = 0, prev = performance.now();
@@ -846,7 +850,7 @@ function hold(amount, k, inBeats, a0 = 0, a1 = 1) {
       if (playing) el += inBeats ? (now - prev) / (BEAT * SP.hold) : now - prev;
       prev = now;
       bar.style.transform = `scaleX(${a0 + (a1 - a0) * Math.min(1, el / amount)})`;
-      if (el >= amount || skip) { const s = skip; skip = false; holding = false; if (s || a1 >= 1) bar.style.transform = ""; return res(s); }
+      if (el >= amount || skip) { const s = skip; skip = false; holding = false; if (isVid) swSay("resume"); if (s || a1 >= 1) bar.style.transform = ""; return res(s); }
       requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
@@ -1102,7 +1106,7 @@ async function run() {
 }
 
 // Versión: se cambia en cada publicación (fecha y hora de Buenos Aires)
-const VERSION = "versión 11 · 05/12/2026 18:58 (GMT-3)";
+const VERSION = "versión 12 · 05/12/2026 19:26 (GMT-3)";
 document.querySelectorAll(".ver").forEach(e => e.textContent = VERSION);
 // Copia local (sw.js): con mala conexión no hay que volver a bajar todo; en segundo plano baja lo que falte
 if ("serviceWorker" in navigator) {
