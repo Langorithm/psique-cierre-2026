@@ -45,5 +45,6 @@ const POSTS = [
   {"sec":"MUSIQUE","code":"DUyGMihESmB","files":[{"f":"other/17993624705926370.mp4","v":1,"d":59.672,"p":"posters/17993624705926370.jpg"}]},
   {"sec":"CAJON","code":"DXjqhRbABRD","files":[{"f":"other/18119409925636786.mp4","v":1,"d":27.281,"p":"posters/18119409925636786.jpg"}]},
   {"sec":"AURORAS","code":"Df-eg2ihnQe","files":[{"f":"other/17982038249924627.mp4","v":1,"d":31.135,"p":"posters/17982038249924627.jpg"}]},
-  {"sec":"ANIVERSARIO","code":"DduSF0dpu1G","files":[{"f":"other/18200529004336769.mp4","v":1,"d":86.100,"p":"posters/18200529004336769.jpg"}]}
+  {"sec":"ANIVERSARIO","code":"DduSF0dpu1G","files":[{"f":"other/18200529004336769.mp4","v":1,"d":86.100,"p":"posters/18200529004336769.jpg"}]},
+  {"sec":"ANIVERSARIO","code":"DdkG2eGJ2p6","files":[{"f":"other/DdkG2eGJ2p6.mp4","v":1,"d":169.155,"p":"posters/DdkG2eGJ2p6.jpg"}]}
 ];
