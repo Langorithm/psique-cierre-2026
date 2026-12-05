@@ -3,6 +3,7 @@
 
 VERLA ONLINE (sin descargar nada): https://langorithm.github.io/psique-cierre-2026/
 También se puede ver sin internet con esta carpeta, como se explica abajo.
+Documento de referencia (qué va y en qué orden): https://docs.google.com/document/d/1TbgBYhgNkXJdoeZqTAzS44kF48a6iuD_HIoApW_L-kM/edit
 
 CÓMO ABRIRLA (Windows)
 1. Descomprimí el zip (no la abras desde adentro del zip).
