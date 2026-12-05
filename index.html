@@ -181,7 +181,7 @@
 <!-- Placa de apertura -->
 <div id="intro">
   <div class="a"><img src="brand/logo-psique.png" alt="Espacio Psique"><p class="inst">Espacio Psique · Institución psicoanalítica</p>
-    <p class="dir"><b>Lic. María Esther Sanchez</b><span>fundadora y directora</span></p></div>
+    <p class="dir"><b>Lic. María Esther Sánchez</b><span>fundadora y directora</span></p></div>
   <div class="b"><p>Así vivimos el año <b>2026</b><br>en Espacio Psique</p></div>
 </div>
 <!-- Música de fondo en loop: poner el archivo en brand/musica.mp3 -->
@@ -696,8 +696,8 @@ async function switchPost(layer, k) {
   layer.parts.main = main; curEl = main;
   await done(main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: "ease-out" }));
 }
-const videoMs = F => F.cut ? Math.min(F.cut, F.dur || F.cut) * 1000
-  : Math.min(20000, Math.max(4 * BEAT, Math.ceil((F.dur || 6) * 1000 / BEAT) * BEAT));
+// Videos: completos, salvo los que el documento manda cortar (cut)
+const videoMs = F => (F.cut ? Math.min(F.cut, F.dur || F.cut) : F.dur || 6) * 1000;
 function frontRect(k) {
   const f = faces[k], b = f.getBoundingClientRect();
   // eje largo de la publicación en pantalla (punto medio de arriba y de abajo), para crecer desde su pose de perfil
@@ -1053,12 +1053,13 @@ async function run() {
     showTag(k);
 
     // 3. Mostrar: la portada y, si es un carrusel, el resto de sus archivos (→ salta a la próxima publicación)
-    //    Videos completos (entre 4 pulsos y 20 s) o hasta su corte; imágenes con el patrón rítmico o los segundos del documento
+    //    Videos completos o hasta su corte; imágenes con el patrón rítmico o los segundos del documento
     const kEnd = k;
     const holdImg = (a0, a1, b) => P.s ? hold(P.s * 1000, k, false, a0, a1) : hold(b, k, true, a0, a1);
     const nf = P.files.length, part = 1 / nf, m0 = layer.parts.main;
     if (it.cut) m0.ontimeupdate = e => { if (e.target.currentTime >= it.cut) e.target.pause(); };
-    const vMs = it.cut ? Math.max(1000, (it.cut - m0.currentTime) * 1000) : videoMs(it);
+    // (el video ya empezó a correr mientras crecía: sólo lo que le falta)
+    const vMs = Math.max(1000, videoMs(it) - m0.currentTime * 1000);
     let skipped = await (it.v ? hold(vMs, k, false, 0, part) : holdImg(0, part, beats));
     for (let q = 1; q < nf && !skipped; q++) {
       const F = FILES[P.files[q]];
