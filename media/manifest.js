@@ -35,7 +35,10 @@ const POSTS = [
   {"sec":"FILOSOFIA","code":"DafzWINRE4j","files":[{"f":"other/18038383274808787.mp4","v":1,"d":79.642,"p":"posters/18038383274808787.jpg"}]},
   {"sec":"CINE","code":"DXccOoKCXgg","files":[{"f":"other/17880371427417536.mp4","v":1,"d":26.329,"p":"posters/17880371427417536.jpg"}]},
   {"sec":"CINE","code":"DUN-I2ZAK8I","files":[{"f":"other/17963253519012538.mp4","v":1,"d":25.516,"p":"posters/17963253519012538.jpg"}]},
+  {"sec":"CINE","code":"DTX3tV0jtyr","files":[{"f":"posts/17907076830312385.jpg","v":0},{"f":"posts/17907076839312385.jpg","v":0},{"f":"posts/17907076848312385.jpg","v":0}]},
+  {"sec":"CINE","code":"DZssVR3m63F","files":[{"f":"posts/17929812222312385.jpg","v":0},{"f":"posts/17929812219312385.jpg","v":0},{"f":"posts/17929812204312385.jpg","v":0},{"f":"posts/17929812231312385.jpg","v":0}]},
   {"sec":"CINE","code":"DbqYutqjuga","files":[{"f":"posts/18101799545520975.jpg","v":0},{"f":"posts/18185590747393152.jpg","v":0},{"f":"posts/17874419901626476.jpg","v":0},{"f":"posts/18120176509897199.jpg","v":0},{"f":"posts/18120496684871255.jpg","v":0}]},
+  {"sec":"CINE","code":"DfpTESlm9m9","files":[{"f":"posts/17952873159312385.jpg","v":0},{"f":"posts/17952873129312385.jpg","v":0},{"f":"posts/17952873126312385.jpg","v":0},{"f":"posts/17952873138312385.jpg","v":0},{"f":"posts/17952873147312385.jpg","v":0}]},
   {"sec":"JUEGOS","code":"DU0sapHjd-M","files":[{"f":"posts/202602/18558616165039950.jpg","v":0},{"f":"posts/202602/17957764209066385.jpg","v":0}]},
   {"sec":"JUEGOS","code":"DVJTrZaDabP","files":[{"f":"posts/202602/18066631535274867.jpg","v":0},{"f":"posts/202602/18005888021698540.jpg","v":0},{"f":"posts/202602/18561013273019474.jpg","v":0},{"f":"posts/202602/17997640727908343.jpg","v":0},{"f":"posts/202602/18069271691639343.jpg","v":0},{"f":"posts/202602/17926381494236724.jpg","v":0}],"s":5},
   {"sec":"JUEGOS","code":"DXC1Oe_CXOv","files":[{"f":"posts/18082230233612510.jpg","v":0}]},
@@ -44,6 +47,7 @@ const POSTS = [
   {"sec":"MOVER","code":"DUp_K16gA-z","files":[{"f":"other/18092269235483482.mp4","v":1,"d":67.869,"p":"posters/18092269235483482.jpg"}]},
   {"sec":"MUSIQUE","code":"DUyGMihESmB","files":[{"f":"other/17993624705926370.mp4","v":1,"d":59.672,"p":"posters/17993624705926370.jpg"}]},
   {"sec":"CAJON","code":"DXjqhRbABRD","files":[{"f":"other/18119409925636786.mp4","v":1,"d":27.281,"p":"posters/18119409925636786.jpg"}]},
+  {"sec":"AURORAS","code":"DfIjV4hD7BS","files":[{"f":"posts/17965946499232625.jpg","v":0},{"f":"posts/17965946514232625.jpg","v":0}]},
   {"sec":"AURORAS","code":"Df-eg2ihnQe","files":[{"f":"other/17982038249924627.mp4","v":1,"d":31.135,"p":"posters/17982038249924627.jpg"}]},
   {"sec":"ANIVERSARIO","code":"DduSF0dpu1G","files":[{"f":"other/18200529004336769.mp4","v":1,"d":86.100,"p":"posters/18200529004336769.jpg"}]},
   {"sec":"ANIVERSARIO","code":"DdkG2eGJ2p6","files":[{"f":"other/DdkG2eGJ2p6.mp4","v":1,"d":169.155,"p":"posters/DdkG2eGJ2p6.jpg"}]}

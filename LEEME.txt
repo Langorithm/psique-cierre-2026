@@ -36,7 +36,7 @@ CONTROLES
 
 QUÉ HAY
   index.html          la presentación
-  media/              las 44 publicaciones del Google Doc (64 imágenes y videos)
+  media/              las 48 publicaciones del Google Doc (78 imágenes y videos)
                       (el nudo suma "archivos fantasma": recortes de esas mismas imágenes que sólo
                       lo hacen más tupido; nunca se amplían)
   media/manifest.js   la lista: actividad del documento, link de Instagram y archivos
