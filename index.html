@@ -150,7 +150,9 @@
   #styles button { width: auto; height: 30px; border-radius: 999px; padding: 0 12px; font: 12px var(--serif); }
   #styles button.on { background: var(--red); border-color: var(--red); color: var(--paper); }
   #speedPanel .inner { max-height: calc(92vh - 120px); overflow-y: auto; }
-  #ver { margin-top: 14px; font: italic 11px var(--serif); color: var(--wine); opacity: .45; text-align: right; }
+  #ver { display: block; margin-top: 14px; text-align: right; }
+  .ver { font: italic 11px var(--serif); color: var(--wine); opacity: .45; }
+  #loader .ver { position: absolute; bottom: 18px; right: 22px; }
   #speedReset { width: auto; height: 34px; border-radius: 999px; padding: 0 16px; margin-top: 4px; font: italic 12.5px var(--serif); }
   #beat { width: 12px; height: 12px; border-radius: 50%; background: var(--red); }
   #controls { display: flex; gap: 10px; align-items: center; }
@@ -214,7 +216,7 @@
     <div id="styles"></div>
     <div id="sliders"></div>
     <button id="speedReset" class="pill">Restablecer</button>
-    <p id="ver">versión 8 · 05/12/2026 18:45 (GMT-3)</p>
+    <p id="ver" class="ver"></p>
   </div>
 </div>
 
@@ -230,7 +232,7 @@
 <div id="toast" class="pill"></div>
 
 <div id="thumbs" class="pill"></div>
-<div id="loader">Cargando…</div>
+<div id="loader"><span id="loadTxt">Cargando…</span><small class="ver"></small></div>
 
 <script>
 // ---------- Contenido: las publicaciones del Google Doc (media/manifest.js) ----------
@@ -700,6 +702,8 @@ async function switchPost(layer, k) {
 }
 // Videos: completos, salvo los que el documento manda cortar (cut)
 const videoMs = F => (F.cut ? Math.min(F.cut, F.dur || F.cut) : F.dur || 6) * 1000;
+// lo que le falta al video que se está viendo, con su duración real (no la anotada) para que no quede congelado al final
+const leftMs = (F, el) => Math.max(1000, videoMs({ ...F, dur: el && isFinite(el.duration) ? el.duration : F.dur }) - (el ? el.currentTime * 1000 : 0));
 function frontRect(k) {
   const f = faces[k], b = f.getBoundingClientRect();
   // eje largo de la publicación en pantalla (punto medio de arriba y de abajo), para crecer desde su pose de perfil
@@ -1061,12 +1065,12 @@ async function run() {
     const nf = P.files.length, part = 1 / nf, m0 = layer.parts.main;
     if (it.cut) m0.ontimeupdate = e => { if (e.target.currentTime >= it.cut) e.target.pause(); };
     // (el video ya empezó a correr mientras crecía: sólo lo que le falta)
-    const vMs = Math.max(1000, videoMs(it) - m0.currentTime * 1000);
+    const vMs = leftMs(it, m0);
     let skipped = await (it.v ? hold(vMs, k, false, 0, part) : holdImg(0, part, beats));
     for (let q = 1; q < nf && !skipped; q++) {
       const F = FILES[P.files[q]];
       await showExtra(layer, F);
-      skipped = await (F.v ? hold(videoMs(F), k, false, q * part, (q + 1) * part) : holdImg(q * part, (q + 1) * part, 4));
+      skipped = await (F.v ? hold(leftMs(F, curEl), k, false, q * part, (q + 1) * part) : holdImg(q * part, (q + 1) * part, 4));
     }
     seen.add(k);
     if (seen.size === N) seen.clear();
@@ -1097,9 +1101,21 @@ async function run() {
   }
 }
 
+// Versión: se cambia en cada publicación (fecha y hora de Buenos Aires)
+const VERSION = "versión 9 · 05/12/2026 18:51 (GMT-3)";
+document.querySelectorAll(".ver").forEach(e => e.textContent = VERSION);
+// Copia local (sw.js): con mala conexión no hay que volver a bajar todo; en segundo plano baja lo que falte
+if ("serviceWorker" in navigator) {
+  const SW = navigator.serviceWorker, urls = ["./", "index.html", "media/manifest.js", ...FILES.flatMap(F => [F.src, F.ps].filter(Boolean)),
+    "brand/logo-psique.png", "brand/papel-baldosa.jpg", "brand/musica.mp3"];
+  const send = () => SW.controller && SW.controller.postMessage({ type: "precache", urls });
+  SW.addEventListener("controllerchange", send);           // si entra una versión nueva de sw.js, se le vuelve a pasar la lista
+  SW.register("sw.js").then(() => SW.ready).then(send).catch(() => {});
+}
+
 // Cargar primero las miniaturas (imágenes y primer cuadro de cada video), de a 6 por vez, después arrancar
 async function loadAll() {
-  const queue = FILES.map((_, i) => i), l = $("#loader");
+  const queue = FILES.map((_, i) => i), l = $("#loadTxt");
   let n = 0;
   const worker = async () => { while (queue.length) { await load(queue.shift()); l.textContent = `Cargando… ${++n} / ${FILES.length}`; } };
   await Promise.all(Array.from({ length: 6 }, worker));
